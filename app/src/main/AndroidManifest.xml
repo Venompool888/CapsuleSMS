@@ -20,9 +20,9 @@
     <application
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
-        android:icon="@mipmap/ic_launcher_prismatic_rim"
+        android:icon="@mipmap/ic_launcher_material_fluid"
         android:label="@string/app_name"
-        android:roundIcon="@mipmap/ic_launcher_prismatic_rim"
+        android:roundIcon="@mipmap/ic_launcher_material_fluid"
         android:supportsRtl="true"
         android:usesCleartextTraffic="true"
         android:theme="@style/Theme.CapsuleSms">
@@ -59,8 +59,22 @@
             android:exported="false" />
 
         <activity-alias
-            android:name=".LauncherPrismaticRim"
+            android:name=".LauncherMaterialFluid"
             android:enabled="true"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_material_fluid"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_material_fluid"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherPrismaticRim"
+            android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_launcher_prismatic_rim"
             android:label="@string/app_name"

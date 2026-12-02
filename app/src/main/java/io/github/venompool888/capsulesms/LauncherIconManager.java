@@ -10,10 +10,14 @@ final class LauncherIconManager {
     private static final String KEY_STYLE = "style";
 
     enum Style {
+        MATERIAL_FLUID(
+                "material_fluid", ".LauncherMaterialFluid",
+                R.mipmap.ic_launcher_material_fluid,
+                "灵动暖点", "默认 · Material 3 海青胶囊与暖橙光点"),
         PRISMATIC_RIM(
                 "prismatic_rim", ".LauncherPrismaticRim",
                 R.mipmap.ic_launcher_prismatic_rim,
-                "七彩流光", "默认 · 深宝石青与七彩边缘"),
+                "七彩流光", "经典 · 深宝石青与七彩边缘"),
         MESSAGE_CURRENT(
                 "message_current", ".LauncherMessageCurrent",
                 R.mipmap.ic_launcher_message_current,
@@ -40,7 +44,7 @@ final class LauncherIconManager {
 
         static Style fromKey(String key) {
             for (Style style : values()) if (style.key.equals(key)) return style;
-            return PRISMATIC_RIM;
+            return MATERIAL_FLUID;
         }
     }
 
@@ -48,7 +52,7 @@ final class LauncherIconManager {
 
     static Style selected(Context context) {
         return Style.fromKey(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                .getString(KEY_STYLE, Style.PRISMATIC_RIM.key));
+                .getString(KEY_STYLE, Style.MATERIAL_FLUID.key));
     }
 
     static void select(Context context, Style selected) {

@@ -2,4 +2,5 @@
     <color name="surface">#F7F9FD</color>
     <color name="blue">#087CF0</color>
     <color name="launcher_background">#F9FAFD</color>
+    <color name="launcher_material_background">#E0F5F3</color>
 </resources>
