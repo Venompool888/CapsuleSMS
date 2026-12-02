@@ -1,165 +1,155 @@
 <div align="center">
-  # 胶囊短信 · Capsule SMS
+  <img src="docs/assets/icon-capsulesms-b1-preview.png" width="148" alt="胶囊短信 · Capsule SMS Logo">
 
-  **一款为 OPPO / ColorOS 打磨的轻盈短信应用。**<br>
-  把验证码、双卡收发与日常对话，装进一颗安静、流动的胶囊里。
+  <h1>胶囊短信 · Capsule SMS</h1>
 
-  [![Android](https://img.shields.io/badge/Android-16%20%7C%20API%2036-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://developer.android.com/about/versions/16)
-  [![Build](https://img.shields.io/github/actions/workflow/status/Venompool888/CapsuleSMS/android.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=Build)](https://github.com/Venompool888/CapsuleSMS/actions/workflows/android.yml)
-  [![License](https://img.shields.io/github/license/Venompool888/CapsuleSMS?style=for-the-badge&color=7c5cff)](LICENSE)
-  [![Privacy](https://img.shields.io/badge/Privacy-Local%20First-00B8A9?style=for-the-badge&logo=shield&logoColor=white)](#隐私与权限)
+  <p>
+    <strong>干净、克制、本地优先的 Android 16+ 短信与彩信应用。</strong><br>
+    把高频收码、双卡选卡、误删找回与跨设备密文同步，装进一颗顺手的小胶囊里。
+  </p>
 
-  [功能亮点](#亮点) · [开始构建](#开始构建) · [产品原则](#产品原则) · [路线图](#路线图)
+  <p>
+    <a href="https://developer.android.com/about/versions/16"><img src="https://img.shields.io/badge/Android-16%2B%20%7C%20API%2036%2B-007C8C?style=for-the-badge&logo=android&logoColor=white" alt="Android 16+"></a>
+    <a href="https://github.com/Venompool888/CapsuleSMS/actions/workflows/android.yml"><img src="https://img.shields.io/github/actions/workflow/status/Venompool888/CapsuleSMS/android.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=Build" alt="Build"></a>
+    <a href="LICENSE"><img src="https://img.shields.io/github/license/Venompool888/CapsuleSMS?style=for-the-badge&color=20BDD2" alt="License"></a>
+    <a href="#隐私与权限"><img src="https://img.shields.io/badge/Privacy-Local%20First-FF9B3D?style=for-the-badge" alt="Local First"></a>
+  </p>
+
+  <p>
+    <a href="#核心功能">核心功能</a> ·
+    <a href="#跨设备云同步配对流体胶囊">跨设备云同步</a> ·
+    <a href="#构建与安装">构建与安装</a> ·
+    <a href="#隐私与权限">隐私与权限</a> ·
+    <a href="#路线图">路线图</a>
+  </p>
 </div>
 
 ---
 
-## 为什么是胶囊短信？
-
-短信不该只是一个堆满通知的旧收件箱。胶囊短信把最常用的动作重新排布：快速找到对话、在列表里识别验证码、双卡选择发送号码、误删后随时找回。界面遵循 ColorOS 的圆润节奏，但保持原生 Android 的轻巧与直接。
-
 > [!IMPORTANT]
-> 当前版本 `0.3.0` 优先验证 **OPPO CPH2797 / Android 16 / API 36** 和 **Pixel 10**。它需要成为系统默认短信应用才能完整读取、接收、发送和保存 SMS / MMS。
+> 当前版本 `0.3.0`（`minSdk = 36`）优先在 **OPPO CPH2797（ColorOS 16）**、**Google Pixel** 与 **Samsung One UI** 上验证。作为常规默认短信应用，需要授予系统默认短信角色才能完整收发与写入系统 SMS / MMS 库。
 
-## 亮点
+## 为什么再写一个短信应用？
 
-| | 能力 | 体验 |
-|:--:|---|---|
-| ✨ | **本地验证码识别** | 保守解析验证码，列表内突出显示，点按即可复制；短信正文不上传 |
-| 💬 | **完整 SMS 对话流** | 会话列表、未读计数、搜索、单聊记录、新建短信与长短信发送 |
-| 🖼️ | **MMS 与群组消息** | 收发彩信、图片 / 音频 / 视频附件、群组收件人与附件预览 |
-| ✓ | **发送状态可追踪** | 展示正在发送、已发送、已送达与发送失败，并聚合长短信分片状态 |
-| 📶 | **双卡友好** | 展示 SIM 标识，发送前选择号码，适合双卡 ColorOS 设备 |
-| 🗑️ | **可恢复回收站** | 支持逐条恢复或永久删除，并可设置 7 / 30 / 90 天或永久保留 |
-| 🎨 | **三套自适应图标** | 棱镜流光、流体省略号、经典消息三种风格，应用内即时切换 |
-| ☁️ | **可选端到端同步** | 连接自建服务器，仅向明确选择的设备传送加密信封 |
-| 🛡️ | **Local-first** | 默认不连接任何服务器，不接入广告、统计 SDK 或远程验证码服务 |
+系统自带短信常常越来越重：广告卡片、繁杂入口、难找的验证码，还有换机或双持时备用机收码的麻烦。  
+**胶囊短信**只把真正每天在用的动作做好：打开列表就能直接复制验证码、写信时顺手切双卡、删错了可以去回收站恢复；需要备用机把短信秒推到主力机时，还能打开端到端加密同步。不联网照样完整好用，没有任何广告或统计 SDK。
 
-### 当前能力边界
+---
 
-- 已实现：默认短信角色申请、SMS / MMS 收发、系统消息库读写、群组收件人、媒体附件、会话搜索、联系人选择、验证码识别、通知与 `sms:` / `smsto:` 链接入口。
-- 已实现：SMS 的正在发送、已发送、已送达与失败状态；长短信会聚合全部分片的回执后更新状态。
-- 已实现：可选云同步客户端，包含密码/一次性注册码连接、二维码扫描、设备路由、端到端加密、离线待发队列、实时长轮询和定时兜底拉取。当前云同步只覆盖 SMS 文本，不同步 MMS 或附件。
-- 当前限制：SMS 删除可进入回收站；MMS 及附件删除为永久操作。MMS 已完成系统 API 接入与真机界面冒烟测试，但仍需不同运营商的实际收发验证。GitHub Releases 提供 debug-signed 测试版 APK；尚未提供可复现的正式签名发行版或面向其他机型的兼容性保证。
+## 核心功能
 
-## 产品原则
+| 能力 | 实际体验 |
+| --- | --- |
+| **本地验证码提取** | 保守规则提取短信验证码并在列表高亮，点一下就复制；短信正文绝不上传云端 |
+| **完整的短信对话** | 会话列表、未读计数、关键词搜索、单聊详情、新建对话与长短信自动分片发送 |
+| **发送与送达回执** | 清晰展示正在发送、已发送、已送达与失败状态，长短信会聚合全部分片回执 |
+| **彩信与群组消息** | 支持收发 MMS、图片 / 音频 / 视频附件预览，以及群组收件人 |
+| **双卡顺手选卡** | 清晰标识 SIM 卡槽与号码，写短信和回复前随时切换发信卡 |
+| **误删可恢复回收站** | 删掉的 SMS 会先进入回收站（支持 7 / 30 / 90 天或永久保留），可单条恢复或彻底清理 |
+| **4 套自适应桌面图标** | 默认采用全新 **Material 3 Expressive「灵动暖点」**纯矢量图标（支持 Android 13+ Monet 动态取色），应用内仍保留「七彩流光 / 双彩流线 / 液体省略号」3 套经典暗色风格可随时切换 |
+| **可选端到端云同步** | 连上你自己的中继服务器，只向明确勾选的设备推送加密信封 |
 
-- **短信优先：** 围绕阅读、搜索、回复和发送设计，不用无关功能挤占收件箱。
-- **本地优先：** 验证码解析、会话搜索和回收站状态全部留在设备上。
-- **能力诚实：** README 只描述仓库中已经实现并可验证的能力，不用未来设想代替实现。
-- **设备明确：** 当前只承诺 OPPO CPH2797 / Android 16 / API 36，不泛化兼容性结论。
-- **误操作可恢复：** SMS 删除先进入回收站；无法恢复的 MMS 删除会在操作前明确提示。
+### 如实说明当前能力边界
+- **默认完全离线**：不配置云同步时，应用没有任何后台联网行为。
+- **SMS 与 MMS 删除区别**：普通短信删除会进入可恢复回收站；彩信及其附件删除属于系统永久操作，删除前会明确提醒。
+- **云同步范围**：当前云同步仅覆盖 SMS 短信文本，不包含 MMS 彩信或媒体附件；彩信已接入系统 API 并完成真机界面冒烟测试，仍需更多不同运营商实网验证。
+- **安装包说明**：目前 GitHub Releases 提供的是 debug-signed 测试版 APK，尚未建立正式发布签名密钥与全机型兼容矩阵。
 
-## 开始构建
+---
+
+## 跨设备云同步（配对流体胶囊）
+
+如果你习惯“备用机插卡收短信、主力机直接看验证码”，可以用它配对自建中继服务器，同步给另一台胶囊短信，或者直接推送到主力机上的 [流体胶囊 (FluidCapsule)](https://github.com/Venompool888/FluidCapsule) 实时胶囊里。
+
+- **默认隐藏入口**：日常不显示、不连网。在应用内「应用图标」选择弹窗里**连续点击当前选中图标 3 次**，即可进入「高级设置 → 云备份与同步」。
+- **零信任加密**：设备令牌与 P-256 密钥均存放在 Android Keystore 内；每条短信使用 AES-256-GCM 加密，内容密钥通过 ECDH 分别封装给各接收设备——中继服务器只能看到账户关系、设备名、时间和密文包大小，无法读取短信原文。
+- **秒级实时 + 定时兜底**：连接后会启动低优先级 `remoteMessaging` 前台长轮询实现秒级推送，并辅以最小 15 分钟周期的 `JobScheduler`、离线待发队列与开屏手动拉取兜底。
+
+---
+
+## 构建与安装
 
 ### 环境要求
-
-- macOS / Linux / Windows
-- Android Studio 与 Android SDK 36
-- JDK 17 或更新版本
-- 一台 Android 16（API 36）设备；当前验证目标为 OPPO CPH2797
+- JDK 17 或更新版本 · Android SDK 36+ · Android `platform-tools` (`adb`)
 
 ```bash
 git clone https://github.com/Venompool888/CapsuleSMS.git
 cd CapsuleSMS
+
+# 运行单元测试（无需连接手机）
+./gradlew testDebugUnitTest
+
+# 构建 Debug APK（输出在 app/build/outputs/apk/debug/app-debug.apk）
 ./gradlew assembleDebug
-```
 
-APK 将生成在：
-
-```text
-app/build/outputs/apk/debug/app-debug.apk
-```
-
-安装到已连接的设备：
-
-```bash
+# 覆盖安装到已连接设备
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-首次启动后，请按界面引导授予必要权限并将胶囊短信设为默认短信应用。若只想浏览源码或运行单元测试，无需连接手机：
+安装后打开应用，按提示授予必要权限并设为默认短信应用即可。
 
-```bash
-./gradlew testDebugUnitTest
-```
-
-## 云备份与同步
-
-该功能默认不显示、不连网、不上传。在“应用图标”选择页连续点击当前图标 3 次，可进入“高级设置 → 云备份与同步”。
-
-- 设备令牌由 Android Keystore 加密后保存。
-- 每台设备在 Android Keystore 内生成 P-256 密钥；短信使用 AES-256-GCM 加密，内容密钥通过 ECDH 派生密钥分别包装给各目标设备。
-- 服务器仍可观察账号、设备、同步关系、时间和密文大小，但不持有设备私钥或短信明文。
-- 连接后会启动低优先级 `remoteMessaging` 前台服务，通过认证长轮询等待新密文，正常网络下可实现秒级同步。
-- Android `JobScheduler` 仍以系统允许的最小 15 分钟周期作为兜底；打开应用、保存路由或手动点击“立即同步”也会触发拉取。
+---
 
 ## 隐私与权限
 
-验证码识别、会话搜索和回收站状态始终在设备本地完成。`INTERNET` 权限仅供用户主动配置的自建同步服务器使用。
+验证码识别、会话搜索、双卡状态和回收站全部留在设备本地。`INTERNET` 权限只用于用户主动开启的自建云同步服务器。
 
-| 权限 | 用途 |
-|---|---|
-| `READ_SMS` / `RECEIVE_SMS` / `SEND_SMS` | 展示、接收与发送普通短信 |
-| `RECEIVE_MMS` / `RECEIVE_WAP_PUSH` | 接收 MMS 通知并通过系统 `SmsManager` 下载彩信内容与附件 |
-| `READ_PHONE_STATE` / `READ_PHONE_NUMBERS` | 识别 SIM 与发送号码 |
-| `READ_CONTACTS` | 从通讯录选择收件人并显示联系人名称 |
-| `POST_NOTIFICATIONS` | 显示新短信通知 |
-| `INTERNET` / `ACCESS_NETWORK_STATE` | 可选自建云同步与网络约束 |
-| `FOREGROUND_SERVICE` / `FOREGROUND_SERVICE_REMOTE_MESSAGING` | 维持用户已配置的秒级云同步连接 |
-| `RECEIVE_BOOT_COMPLETED` | 在设备重启后恢复实时同步与定时兜底 |
+| 权限 | 用途说明 |
+| --- | --- |
+| `READ_SMS` / `RECEIVE_SMS` / `SEND_SMS` | 读取系统收件箱、接收并发送普通短信 |
+| `RECEIVE_MMS` / `RECEIVE_WAP_PUSH` | 接收彩信通知并通过系统 `SmsManager` 下载附件 |
+| `READ_PHONE_STATE` / `READ_PHONE_NUMBERS` | 读取双卡 SIM 标识与本机号码用于选卡发送 |
+| `READ_CONTACTS` | 选择联系人发短信并显示联系人名称 |
+| `POST_NOTIFICATIONS` | 弹出新短信通知 |
+| `INTERNET` / `ACCESS_NETWORK_STATE` | 可选的个人自建云同步服务器连接与网络判断 |
+| `FOREGROUND_SERVICE` / `FOREGROUND_SERVICE_REMOTE_MESSAGING` | 开启云同步后维持长轮询前台通道 |
+| `RECEIVE_BOOT_COMPLETED` | 手机重启后恢复已启用的云同步连接 |
 
-Android 对默认短信应用有严格限制：只有当前默认短信应用可以完整写入系统短信库。请只在测试设备或理解切换影响的前提下使用早期版本。
+---
 
 ## 项目结构
 
 ```text
 app/src/main/java/io/github/venompool888/capsulesms/
-├── MainActivity.java              # 收件箱、会话、撰写、回收站与图标设置
-├── LauncherIconManager.java       # 动态 launcher 图标切换
-└── sms/
-    ├── OtpParser.java             # 本地、保守的验证码解析器
-    ├── SmsRepository.java         # 系统短信库查询与写入
-    ├── SmsSender.java             # 单条 / 长短信、双卡发送与状态回执
-    ├── SmsStatusReceiver.java     # 已发送 / 已送达分片回执聚合
-    ├── SmsDeliverReceiver.java    # 默认短信应用接收入口
-    ├── MmsSender.java             # 系统 MMS 发送与附件封装
-    ├── MmsDeliverReceiver.java    # MMS 通知与系统下载入口
-    ├── MmsDownloadReceiver.java   # 下载结果持久化与失败重试
-    └── TrashStore.java            # 可恢复回收站
+├── MainActivity.java              # 会话列表、聊天详情、撰写、回收站与设置弹窗
+├── LauncherIconManager.java       # 桌面自适应图标多样式动态切换
+├── sms/
+│   ├── OtpParser.java             # 本地保守验证码识别
+│   ├── SmsRepository.java         # 系统 SMS / MMS 内容库读写
+│   ├── SmsSender.java             # 单条 / 长短信分片与双卡发送
+│   ├── SmsStatusReceiver.java     # 发送 / 送达分片回执聚合
+│   ├── SmsDeliverReceiver.java    # 默认短信应用接收入口
+│   ├── MmsSender.java             # 系统彩信发送与附件封装
+│   ├── MmsDeliverReceiver.java    # 彩信到达与系统下载触发
+│   ├── MmsDownloadReceiver.java   # 彩信下载结果落库与重试
+│   └── TrashStore.java            # 可恢复短信回收站
 └── sync/
-    ├── CloudSyncActivity.java     # 连接、设备与路由设置
-    ├── CloudSyncEngine.java       # 上传、拉取、去重与写入
+    ├── CloudSyncActivity.java     # 服务器连接、扫码配对与设备路由
+    ├── CloudSyncEngine.java       # 加密上传、拉取去重与落库
     ├── CloudRealtimeService.java  # 前台长轮询与断线重连
-    └── CloudCrypto.java           # Keystore ECDH + AES-GCM 信封
+    └── CloudCrypto.java           # Android Keystore ECDH + AES-GCM 信封
 ```
 
-项目刻意保持小而透明。SMS / MMS 传输使用 Android 系统 API；MMS PDU 的解析和封装使用 `android-smsmms` 中基于 AOSP 的实现，详见 [第三方声明](THIRD_PARTY_NOTICES.md)。
-
-## 路线图
-
-- [x] 默认短信角色与普通短信收发
-- [x] 本地验证码识别与一键复制
-- [x] 双卡发送、搜索、未读状态与回收站
-- [x] 自适应 / 单色图标与应用内切换
-- [x] 可选自建服务器与端到端短信同步
-- [x] MMS 收发、群组收件人与附件预览
-- [x] SMS 发送 / 送达 / 失败状态
-- [ ] 跨运营商 MMS 实机兼容性矩阵
-- [ ] 更完整的设备兼容性矩阵
-- [x] GitHub Releases 测试版 APK
-- [ ] 可复现的正式签名发行版
-- [ ] 在隐私边界内探索分类与摘要能力
-
-## 参与项目
-
-欢迎提交 Issue、设计建议或兼容性报告。报告设备问题时，请附上机型、Android / ColorOS 版本和可复现步骤，但**不要上传真实短信、手机号、验证码或联系人信息**。
-
-本项目采用 [MIT License](LICENSE) 开源。`OPPO`、`ColorOS` 与 Android 相关标识归各自权利人所有；本项目与 OPPO 官方无隶属或背书关系。
+项目刻意保持结构简单透明；底层 MMS PDU 解析与封装基于 AOSP 实现（`android-smsmms`），详见 [第三方声明](THIRD_PARTY_NOTICES.md)。
 
 ---
 
-<div align="center">
-  <strong>让每一条重要短信，都能在需要时浮上来。</strong>
-  <br><br>
-  Made with care for ColorOS · 2026
-</div>
+## 路线图
+
+- [x] 默认短信角色、双卡 SMS 收发、长短信与发送/送达回执
+- [x] 本地验证码提取、搜索、未读统计与可恢复回收站
+- [x] Material 3 Expressive 纯矢量自适应图标与多样式切换
+- [x] 可选端到端加密自建云同步（支持配对胶囊短信与流体胶囊）
+- [x] MMS 彩信收发、群组收件人与媒体附件预览
+- [x] GitHub Actions CI 与测试版 APK 发布
+- [ ] 更多运营商下的 MMS 实网兼容性验证
+- [ ] 更广泛的机型与系统版本适配矩阵
+- [ ] 正式签名发行版流程
+
+---
+
+## 参与贡献与开源协议
+
+欢迎提交 Issue、兼容性反馈或 Pull Request。提交前请附带机型与 Android 版本，并**切勿在截图或日志里包含真实短信内容、验证码、手机号或联系人信息**。
+
+本项目采用 [MIT License](LICENSE) 开源。`OPPO`、`ColorOS`、`Pixel`、`Samsung` 与 `Android` 相关标识均归各自权利人所有，本项目与各官方厂商无隶属或背书关系。
