@@ -13,7 +13,7 @@ final class LauncherIconManager {
         MATERIAL_FLUID(
                 "material_fluid", ".LauncherMaterialFluid",
                 R.mipmap.ic_launcher_material_fluid,
-                "灵动暖点", "默认 · Material 3 海青胶囊与暖橙光点"),
+                "三彩流波", "默认 · Material 3 三色流体与双波浪"),
         PRISMATIC_RIM(
                 "prismatic_rim", ".LauncherPrismaticRim",
                 R.mipmap.ic_launcher_prismatic_rim,

@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="docs/assets/icon-capsulesms-b1-preview.png" width="148" alt="胶囊短信 · Capsule SMS Logo">
+  <img src="docs/assets/icon-capsulesms-b4-preview.png" width="148" alt="胶囊短信 · Capsule SMS Logo">
 
   <h1>胶囊短信 · Capsule SMS</h1>
 
@@ -46,7 +46,7 @@
 | **彩信与群组消息** | 支持收发 MMS、图片 / 音频 / 视频附件预览，以及群组收件人 |
 | **双卡顺手选卡** | 清晰标识 SIM 卡槽与号码，写短信和回复前随时切换发信卡 |
 | **误删可恢复回收站** | 删掉的 SMS 会先进入回收站（支持 7 / 30 / 90 天或永久保留），可单条恢复或彻底清理 |
-| **4 套自适应桌面图标** | 默认采用全新 **Material 3 Expressive「灵动暖点」**纯矢量图标（支持 Android 13+ Monet 动态取色），应用内仍保留「七彩流光 / 双彩流线 / 液体省略号」3 套经典暗色风格可随时切换 |
+| **4 套自适应桌面图标** | 默认采用全新 **Material 3 Expressive「三彩流波」**纯矢量图标（支持 Android 13+ Monet 动态取色），应用内仍保留「七彩流光 / 双彩流线 / 液体省略号」3 套经典暗色风格可随时切换 |
 | **可选端到端云同步** | 连上你自己的中继服务器，只向明确勾选的设备推送加密信封 |
 
 ### 如实说明当前能力边界
