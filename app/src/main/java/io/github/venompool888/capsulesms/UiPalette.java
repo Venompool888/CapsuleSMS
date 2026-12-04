@@ -2,20 +2,22 @@ package io.github.venompool888.capsulesms;
 
 import android.app.Activity;
 import android.content.res.Configuration;
-import android.graphics.Color;
 import android.view.WindowInsetsController;
 
-/** Semantic colors shared by the programmatically-built screens. */
+/** Semantic colors shared by the programmatically-built screens (P2 Fluid Ribbon palette). */
 public final class UiPalette {
     public final boolean dark;
     public final int background;
     public final int surface;
     public final int surfaceMuted;
     public final int surfaceSelected;
+    public final int border;
+    public final int searchFill;
     public final int textPrimary;
     public final int textSecondary;
     public final int textMuted;
     public final int accent;
+    public final int accentEnd;
     public final int accentText;
     public final int accentSurface;
     public final int violet;
@@ -26,29 +28,48 @@ public final class UiPalette {
     public final int messageIncoming;
     public final int verificationText;
     public final int verificationSurface;
+    public final int sim1Text;
+    public final int sim1Surface;
+    public final int sim2Text;
+    public final int sim2Surface;
+    public final int unreadDot;
+    public final int ribbonStart;
+    public final int ribbonMid;
+    public final int ribbonEnd;
     public final int scrollThumb;
 
     private UiPalette(boolean dark) {
         this.dark = dark;
-        background = color(dark, 0xFF0E1218, 0xFFFBFCFF);
-        surface = color(dark, 0xFF181E27, 0xFFFFFFFF);
-        surfaceMuted = color(dark, 0xFF202833, 0xFFEEF3F8);
-        surfaceSelected = color(dark, 0xFF1D304A, 0xFFE7F0FF);
-        textPrimary = color(dark, 0xFFE7EDF5, 0xFF293948);
-        textSecondary = color(dark, 0xFFB8C3CF, 0xFF5B6A78);
-        textMuted = color(dark, 0xFF8997A6, 0xFF7B8A97);
-        accent = color(dark, 0xFF356FCE, 0xFF2169FF);
-        accentText = color(dark, 0xFF8CB7FF, 0xFF2169FF);
-        accentSurface = color(dark, 0xFF18355B, 0xFFDBE8FF);
-        violet = color(dark, 0xFF6847BD, 0xFF704CCA);
-        violetText = color(dark, 0xFFC4B5FD, 0xFF704CCA);
-        violetSurface = color(dark, 0xFF30264A, 0xFFECE2FF);
+        background = color(dark, 0xFF091216, 0xFFF7FBFB);
+        surface = color(dark, 0xFF111F24, 0xFFFFFFFF);
+        surfaceMuted = color(dark, 0xFF172B31, 0xFFEBF5F6);
+        surfaceSelected = color(dark, 0xFF16343E, 0xFFDFF3F5);
+        border = color(dark, 0xFF1E353D, 0xFFDFEEEE);
+        searchFill = color(dark, 0xDE14262C, 0xCCFFFFFF);
+        textPrimary = color(dark, 0xFFE8F5F7, 0xFF0F272E);
+        textSecondary = color(dark, 0xFFADC6CD, 0xFF416068);
+        textMuted = color(dark, 0xFF7C9AA2, 0xFF6E8B92);
+        accent = color(dark, 0xFF0E7B8C, 0xFF007685);
+        accentEnd = color(dark, 0xFF229DD6, 0xFF1C9DD9);
+        accentText = color(dark, 0xFF83EBF4, 0xFF007685);
+        accentSurface = color(dark, 0xFF12323B, 0xFFE0F4F6);
+        violet = color(dark, 0xFF6847BD, 0xFF6E50D6);
+        violetText = color(dark, 0xFFC4B5FD, 0xFF5D3FD3);
+        violetSurface = color(dark, 0xFF2B2245, 0xFFEDE6FF);
         danger = color(dark, 0xFFFF8791, 0xFFDC414C);
         dangerSurface = color(dark, 0xFF4A2229, 0xFFFFEBEE);
-        messageIncoming = color(dark, 0xFF222B36, 0xFFEBF0F6);
-        verificationText = color(dark, 0xFF9BC4FF, 0xFF194F9E);
-        verificationSurface = color(dark, 0xFF172F4D, 0xFFECF4FF);
-        scrollThumb = color(dark, 0x887C8997, 0x684E5C6A);
+        messageIncoming = color(dark, 0xFF14242B, 0xFFFFFFFF);
+        verificationText = color(dark, 0xFF83EBF4, 0xFF006675);
+        verificationSurface = color(dark, 0xFF122E35, 0xFFE5F6F7);
+        sim1Text = color(dark, 0xFF7DD3FC, 0xFF0369A1);
+        sim1Surface = color(dark, 0xFF11344D, 0xFFE0F2FE);
+        sim2Text = color(dark, 0xFF6EE7B7, 0xFF047857);
+        sim2Surface = color(dark, 0xFF0E3A2C, 0xFFDCFCE7);
+        unreadDot = 0xFF26B4F2;
+        ribbonStart = 0xFF007685;
+        ribbonMid = 0xFF26B4F2;
+        ribbonEnd = 0xFF34D399;
+        scrollThumb = color(dark, 0x88649BA6, 0x68007685);
     }
 
     public static UiPalette from(Activity activity) {
@@ -75,14 +96,12 @@ public final class UiPalette {
 
     public int avatar(int index) {
         int[] light = {
-                Color.rgb(255, 101, 111), Color.rgb(255, 139, 93),
-                Color.rgb(29, 198, 180), Color.rgb(102, 199, 100),
-                Color.rgb(248, 180, 38), Color.rgb(75, 120, 245),
-                Color.rgb(130, 88, 230)
+                0xFF007685, 0xFF1C9DD9, 0xFF20B89C, 0xFF3253FF,
+                0xFF6C5CE7, 0xFF0EA5E9, 0xFFE67E22
         };
         int[] darkColors = {
-                0xFFB94F5A, 0xFFB8663F, 0xFF178D83, 0xFF4D914C,
-                0xFFAD7E18, 0xFF426BC1, 0xFF7652BF
+                0xFF0E7B8C, 0xFF1D86BA, 0xFF19917C, 0xFF4262D6,
+                0xFF6454C4, 0xFF1B86B8, 0xFFB8663F
         };
         int[] colors = dark ? darkColors : light;
         return colors[(index & 0x7fffffff) % colors.length];

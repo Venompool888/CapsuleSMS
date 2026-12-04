@@ -75,8 +75,12 @@ import io.github.venompool888.capsulesms.sms.TrashCleanupScheduler;
 import io.github.venompool888.capsulesms.sms.TrashStore;
 import io.github.venompool888.capsulesms.sms.VerificationAnnotationStore;
 import io.github.venompool888.capsulesms.sync.AdvancedSettingsActivity;
+import io.github.venompool888.capsulesms.sync.CloudSyncConfig;
 import io.github.venompool888.capsulesms.sync.CloudSyncScheduler;
 import io.github.venompool888.capsulesms.sync.CloudSyncEngine;
+
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
 
 import java.util.List;
 import java.util.ArrayList;
@@ -115,6 +119,9 @@ public final class MainActivity extends Activity {
     private TypographyPreferences typography;
     private String appliedTypographySignature;
     private LinearLayout root;
+    private FluidRibbonDrawables.HeaderWaveDrawable rootHeaderWash;
+    private int statusBarTopInsetPx;
+    private int currentWaveBodyHeightDp = 112;
     private String currentAddress;
     private long currentThreadId = -1L;
     private List<String> currentRecipients = List.of();
@@ -186,7 +193,8 @@ public final class MainActivity extends Activity {
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setClipToPadding(false);
-        root.setBackgroundColor(palette.background);
+        rootHeaderWash = FluidRibbonDrawables.rootHeaderWash(palette, dp(128));
+        root.setBackground(rootHeaderWash);
         applySystemBarInsets();
         setContentView(root);
         getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
@@ -209,6 +217,10 @@ public final class MainActivity extends Activity {
             boolean keyboardVisible = insets.isVisible(WindowInsets.Type.ime());
             int bottomInset = keyboardVisible
                     ? Math.max(systemBars.bottom, ime.bottom) : systemBars.bottom;
+            statusBarTopInsetPx = systemBars.top;
+            if (rootHeaderWash != null) {
+                rootHeaderWash.setWaveBottomPx(statusBarTopInsetPx + dp(currentWaveBodyHeightDp));
+            }
             view.setPadding(
                     horizontalPadding + systemBars.left,
                     verticalPadding + systemBars.top,
@@ -392,19 +404,53 @@ public final class MainActivity extends Activity {
         attachmentSummary = null;
         attachmentButton = null;
         if (!cachedInboxViews.isEmpty()) {
+            updateRootWaveHeight(112);
             root.removeAllViews();
             for (View view : cachedInboxViews) root.addView(view);
             cachedInboxViews.clear();
             animateScreenIn(-1);
             return;
         }
+        updateRootWaveHeight(112);
         inboxFrame = null;
         int generation = ++inboxGeneration;
         if (inboxConversations == null) inboxConversations = loadInboxSnapshot();
         refreshSubscriptionSlots();
         root.removeAllViews();
+
+        LinearLayout brandRow = row();
+        brandRow.setPadding(dp(4), dp(2), dp(2), dp(8));
+        ImageView brandIcon = new ImageView(this);
+        brandIcon.setImageResource(R.mipmap.ic_launcher_material_fluid);
+        brandIcon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        brandIcon.setContentDescription(null);
+        LinearLayout.LayoutParams brandIconParams = new LinearLayout.LayoutParams(dp(24), dp(24));
+        brandIconParams.setMargins(0, 0, dp(8), 0);
+        brandRow.addView(brandIcon, brandIconParams);
+        TextView brandTitle = text("胶囊短信", 17, palette.textPrimary);
+        brandTitle.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        brandRow.addView(brandTitle, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        CloudSyncConfig syncCfg = new CloudSyncConfig(this);
+        if (!syncCfg.server().isBlank() && !syncCfg.deviceId().isBlank()) {
+            LinearLayout syncBadge = row();
+            syncBadge.setPadding(dp(9), dp(3), dp(9), dp(3));
+            syncBadge.setBackground(FluidRibbonDrawables.borderedCard(
+                    palette.verificationSurface, palette.border, dp(999), dp(1)));
+            View liveDot = new View(this);
+            liveDot.setBackground(rounded(palette.ribbonEnd, 4));
+            LinearLayout.LayoutParams dotParams = new LinearLayout.LayoutParams(dp(7), dp(7));
+            dotParams.setMargins(0, 0, dp(5), 0);
+            syncBadge.addView(liveDot, dotParams);
+            TextView syncLabel = text("实时同步", 11, palette.verificationText);
+            syncLabel.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+            syncBadge.addView(syncLabel);
+            brandRow.addView(syncBadge);
+        }
+        root.addView(brandRow);
+
         LinearLayout header = row();
-        header.setPadding(0, dp(6), 0, dp(14));
+        header.setPadding(0, dp(2), 0, dp(10));
 
         ImageButton menu = new ImageButton(this);
         menu.setImageResource(android.R.drawable.ic_menu_sort_by_size);
@@ -423,7 +469,8 @@ public final class MainActivity extends Activity {
         search.setCompoundDrawablesWithIntrinsicBounds(android.R.drawable.ic_menu_search, 0, 0, 0);
         search.setCompoundDrawablePadding(dp(10));
         search.setPadding(dp(18), 0, dp(18), 0);
-        search.setBackground(rounded(palette.surfaceMuted, 28));
+        search.setBackground(FluidRibbonDrawables.borderedCard(
+                palette.searchFill, palette.border, dp(28), dp(1)));
         search.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence value, int start, int count, int after) {}
             @Override public void onTextChanged(CharSequence value, int start, int before, int count) {
@@ -612,8 +659,9 @@ public final class MainActivity extends Activity {
         ListView list = new ListView(this);
         inboxList = list;
         list.setClipToPadding(false);
-        list.setPadding(0, 0, dp(EDGE_SCROLLBAR_GUTTER_DP), dp(88));
-        list.setDivider(null);
+        list.setPadding(0, dp(2), dp(EDGE_SCROLLBAR_GUTTER_DP), dp(88));
+        list.setDivider(new ColorDrawable(Color.TRANSPARENT));
+        list.setDividerHeight(dp(7));
         list.setSelector(android.R.color.transparent);
         list.setVerticalScrollBarEnabled(false);
         boolean[] revealedRows = new boolean[animateRows ? Math.min(10, conversations.size()) : 0];
@@ -680,7 +728,8 @@ public final class MainActivity extends Activity {
         ImageButton compose = new ImageButton(this);
         compose.setImageResource(android.R.drawable.ic_input_add);
         compose.setColorFilter(Color.WHITE);
-        compose.setBackground(rounded(palette.accent, 30));
+        compose.setBackground(FluidRibbonDrawables.gradientPill(
+                palette.accent, palette.accentEnd, dp(18)));
         compose.setElevation(dp(10));
         compose.setContentDescription("新短信");
         compose.setOnClickListener(v -> showComposer());
@@ -729,7 +778,9 @@ public final class MainActivity extends Activity {
         int itemPadding = layoutProfile.inboxVerticalPaddingDp(
                 typography.inboxItemVerticalPaddingDp());
         item.setMinimumHeight(dp(layoutProfile.avatarSizeDp + 2 + itemPadding * 2));
-        item.setPadding(dp(2), dp(itemPadding), dp(2), dp(itemPadding));
+        item.setPadding(dp(12), dp(itemPadding), dp(12), dp(itemPadding));
+        item.setBackground(FluidRibbonDrawables.borderedCard(
+                palette.surface, palette.border, dp(18), dp(1)));
 
         FrameLayout avatar = new FrameLayout(this);
         avatar.setBackground(rounded(avatarColor(conversation.address()),
@@ -800,19 +851,19 @@ public final class MainActivity extends Activity {
         Integer slot = subscriptionSlots.get(conversation.subscriptionId());
         if (slot != null) {
             TextView sim = inboxText("SIM " + slot, 9, slot == 1
-                    ? palette.verificationText : palette.violetText);
+                    ? palette.sim1Text : palette.sim2Text);
             sim.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
             sim.setGravity(Gravity.CENTER);
             sim.setPadding(dp(layoutProfile.simHorizontalPaddingDp), dp(2),
                     dp(layoutProfile.simHorizontalPaddingDp), dp(2));
             sim.setBackground(rounded(slot == 1
-                    ? palette.verificationSurface : palette.violetSurface, 6));
+                    ? palette.sim1Surface : palette.sim2Surface, 6));
             status.addView(sim, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, dp(18)));
         }
         if (conversation.unread() > 0) {
             View dot = new View(this);
-            dot.setBackground(rounded(avatarColor(conversation.address()),
+            dot.setBackground(rounded(palette.unreadDot,
                     layoutProfile.unreadDotSizeDp / 2 + 1));
             LinearLayout.LayoutParams dotParams = new LinearLayout.LayoutParams(
                     dp(layoutProfile.unreadDotSizeDp), dp(layoutProfile.unreadDotSizeDp));
@@ -833,18 +884,23 @@ public final class MainActivity extends Activity {
     private View verificationCard(VerificationAnnotationStore.Annotation verification) {
         LinearLayout card = row();
         card.setGravity(Gravity.CENTER_VERTICAL);
-        card.setPadding(dp(7), dp(3), dp(9), dp(3));
-        card.setBackground(rounded(palette.verificationSurface, 10));
+        card.setPadding(dp(12), dp(5), dp(10), dp(5));
+        card.setBackground(FluidRibbonDrawables.otpRibbonCard(palette, dp(11), dp(4), dp(1)));
         ImageView icon = new ImageView(this);
         icon.setImageResource(R.drawable.ic_copy_code);
+        icon.setColorFilter(palette.verificationText);
         icon.setContentDescription("复制验证码");
-        card.addView(icon, new LinearLayout.LayoutParams(dp(17), dp(17)));
+        card.addView(icon, new LinearLayout.LayoutParams(dp(16), dp(16)));
         TextView code = text(verification.code(), 16, palette.verificationText);
         code.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
         code.setLetterSpacing(0.06f);
         code.setSingleLine(true);
         code.setPadding(dp(7), 0, 0, 0);
         card.addView(code);
+        TextView copyHint = text("复制", 11, palette.verificationText);
+        copyHint.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        copyHint.setPadding(dp(7), 0, 0, 0);
+        card.addView(copyHint);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         params.setMargins(0, dp(5), 0, 0);
@@ -872,7 +928,15 @@ public final class MainActivity extends Activity {
         clipboard.setPrimaryClip(CopyOtpReceiver.verificationCodeClip(code));
     }
 
+    private void updateRootWaveHeight(int bodyDp) {
+        currentWaveBodyHeightDp = bodyDp;
+        if (rootHeaderWash != null) {
+            rootHeaderWash.setWaveBottomPx(statusBarTopInsetPx + dp(bodyDp));
+        }
+    }
+
     private void showComposer() {
+        updateRootWaveHeight(78);
         showingTrash = false;
         selectedMessageIds.clear();
         stashInboxViews();
@@ -1188,6 +1252,7 @@ public final class MainActivity extends Activity {
             showComposer();
             return;
         }
+        updateRootWaveHeight(78);
         stashInboxViews();
         showingTrash = false;
         selectedMessageIds.clear();
@@ -1340,7 +1405,8 @@ public final class MainActivity extends Activity {
         ImageButton back = new ImageButton(this);
         back.setImageResource(android.R.drawable.ic_menu_revert);
         back.setColorFilter(palette.textPrimary);
-        back.setBackground(rounded(palette.surfaceMuted, 22));
+        back.setBackground(FluidRibbonDrawables.borderedCard(
+                palette.searchFill, palette.border, dp(22), dp(1)));
         back.setContentDescription("返回");
         back.setOnClickListener(v -> {
             if (messageSelectionMode) clearMessageSelection();
@@ -1352,7 +1418,8 @@ public final class MainActivity extends Activity {
         TextView select = text("☐", 24, palette.textPrimary);
         conversationSelect = select;
         select.setGravity(Gravity.CENTER);
-        select.setBackground(rounded(palette.surfaceMuted, 22));
+        select.setBackground(FluidRibbonDrawables.borderedCard(
+                palette.searchFill, palette.border, dp(22), dp(1)));
         select.setContentDescription("选择短信");
         select.setOnClickListener(v -> {
             messageSelectionMode = !messageSelectionMode;
@@ -1438,7 +1505,8 @@ public final class MainActivity extends Activity {
         attachmentButton = attach;
         attach.setImageResource(android.R.drawable.ic_menu_add);
         attach.setColorFilter(palette.accentText);
-        attach.setBackground(rounded(palette.surfaceMuted, 22));
+        attach.setBackground(FluidRibbonDrawables.borderedCard(
+                palette.surface, palette.border, dp(22), dp(1)));
         attach.setContentDescription("添加图片、视频或音频");
         attach.setOnClickListener(v -> openAttachmentPicker());
         attach.setVisibility(remoteReply ? View.GONE : View.VISIBLE);
@@ -1455,7 +1523,8 @@ public final class MainActivity extends Activity {
         body.setPadding(dp(18), dp(10), dp(18), dp(10));
         body.setTextColor(palette.textPrimary);
         body.setHintTextColor(palette.textMuted);
-        body.setBackground(rounded(palette.surfaceMuted, 24));
+        body.setBackground(FluidRibbonDrawables.borderedCard(
+                palette.surface, palette.border, dp(24), dp(1)));
         body.setOnTouchListener((view, event) -> {
             if (event.getActionMasked() == android.view.MotionEvent.ACTION_DOWN
                     && !body.hasFocus()) body.requestFocus();
@@ -1478,7 +1547,8 @@ public final class MainActivity extends Activity {
         ImageButton send = new ImageButton(this);
         send.setImageResource(android.R.drawable.ic_menu_send);
         send.setColorFilter(Color.WHITE);
-        send.setBackground(rounded(palette.accent, 24));
+        send.setBackground(FluidRibbonDrawables.gradientPill(
+                palette.accent, palette.accentEnd, dp(24)));
         send.setContentDescription("发送");
         send.setOnClickListener(v -> {
             pulse(send);
@@ -1573,8 +1643,12 @@ public final class MainActivity extends Activity {
                 * MESSAGE_MAX_WIDTH_FRACTION));
         bubble.setLineSpacing(0, typography.conversationLineSpacingMultiplier());
         bubble.setPadding(dp(16), dp(11), dp(16), dp(11));
-        bubble.setBackground(rounded(message.isOutgoing()
-                ? palette.accent : palette.messageIncoming, 19));
+        Drawable bubbleBg = message.isOutgoing()
+                ? FluidRibbonDrawables.gradientBubble(palette.accent, palette.accentEnd,
+                        new float[] {dp(20), dp(20), dp(20), dp(20), dp(6), dp(6), dp(20), dp(20)})
+                : FluidRibbonDrawables.borderedBubble(palette.messageIncoming, palette.border,
+                        new float[] {dp(20), dp(20), dp(20), dp(20), dp(20), dp(20), dp(6), dp(6)}, dp(1));
+        bubble.setBackground(bubbleBg);
         LinearLayout stack = new LinearLayout(this);
         stack.setOrientation(LinearLayout.VERTICAL);
         stack.setGravity(message.isOutgoing() ? Gravity.END : Gravity.START);
@@ -1935,6 +2009,7 @@ public final class MainActivity extends Activity {
     }
 
     private void showTrash() {
+        updateRootWaveHeight(78);
         if (!showingTrash) stashInboxViews();
         showingTrash = true;
         currentAddress = null;

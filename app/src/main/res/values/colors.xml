@@ -1,6 +1,6 @@
 <resources>
-    <color name="surface">#F7F9FD</color>
-    <color name="blue">#087CF0</color>
+    <color name="surface">#F7FBFB</color>
+    <color name="blue">#007685</color>
     <color name="launcher_background">#F9FAFD</color>
     <color name="launcher_material_background">#E1F5F5</color>
 </resources>
