@@ -1,6 +1,10 @@
 <div align="center">
   # 胶囊短信 · Capsule SMS
 
+> **English summary:** Capsule SMS is a local-first SMS/MMS app tuned for OPPO/ColorOS and also tested on Pixel. It features on-device OTP recognition, dual-SIM sending, a recoverable trash and optional self-hosted end-to-end sync. The rest of this README is in Chinese.
+
+
+
   **一款为 OPPO / ColorOS 打磨的轻盈短信应用。**<br>
   把验证码、双卡收发与日常对话，装进一颗安静、流动的胶囊里。
 
