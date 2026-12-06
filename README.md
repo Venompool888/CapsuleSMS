@@ -26,6 +26,8 @@
 
 ---
 
+> **English summary:** Capsule SMS is a local-first SMS/MMS app tuned for OPPO/ColorOS and also tested on Pixel. It features on-device OTP recognition, dual-SIM sending, a recoverable trash and optional self-hosted end-to-end sync. The rest of this README is in Chinese.
+
 > [!IMPORTANT]
 > 当前版本 `0.3.0`（`minSdk = 36`）优先在 **OPPO CPH2797（ColorOS 16）**、**Google Pixel** 与 **Samsung One UI** 上验证。作为常规默认短信应用，需要授予系统默认短信角色才能完整收发与写入系统 SMS / MMS 库。
 
