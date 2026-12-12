@@ -1,6 +1,9 @@
 package io.github.venompool888.capsulesms;
 
+import android.animation.ValueAnimator;
+import android.content.res.ColorStateList;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.ColorFilter;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
@@ -11,30 +14,31 @@ import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
 
 /** Vector-precision drawables implementing the P2 Fluid Ribbon visual language. */
-final class FluidRibbonDrawables {
+public final class FluidRibbonDrawables {
     private FluidRibbonDrawables() {}
 
-    static HeaderWaveDrawable rootHeaderWash(UiPalette palette, int waveBottomPx) {
+    public static HeaderWaveDrawable rootHeaderWash(UiPalette palette, int waveBottomPx) {
         return new HeaderWaveDrawable(palette, waveBottomPx);
     }
 
-    static GradientDrawable gradientPill(int startColor, int endColor, float radiusPx) {
+    public static GradientDrawable gradientPill(int startColor, int endColor, float radiusPx) {
         GradientDrawable drawable = new GradientDrawable(
                 GradientDrawable.Orientation.TL_BR, new int[] {startColor, endColor});
         drawable.setCornerRadius(radiusPx);
         return drawable;
     }
 
-    static GradientDrawable gradientBubble(int startColor, int endColor, float[] radiiPx) {
+    public static GradientDrawable gradientBubble(int startColor, int endColor, float[] radiiPx) {
         GradientDrawable drawable = new GradientDrawable(
                 GradientDrawable.Orientation.TL_BR, new int[] {startColor, endColor});
         drawable.setCornerRadii(radiiPx);
         return drawable;
     }
 
-    static GradientDrawable borderedCard(int fillColor, int strokeColor, float radiusPx, int strokePx) {
+    public static GradientDrawable borderedCard(int fillColor, int strokeColor, float radiusPx, int strokePx) {
         GradientDrawable drawable = new GradientDrawable();
         drawable.setColor(fillColor);
         drawable.setCornerRadius(radiusPx);
@@ -42,7 +46,7 @@ final class FluidRibbonDrawables {
         return drawable;
     }
 
-    static GradientDrawable borderedBubble(int fillColor, int strokeColor, float[] radiiPx, int strokePx) {
+    public static GradientDrawable borderedBubble(int fillColor, int strokeColor, float[] radiiPx, int strokePx) {
         GradientDrawable drawable = new GradientDrawable();
         drawable.setColor(fillColor);
         drawable.setCornerRadii(radiiPx);
@@ -50,15 +54,30 @@ final class FluidRibbonDrawables {
         return drawable;
     }
 
-    static Drawable otpRibbonCard(UiPalette palette, float radiusPx, int ribbonWidthPx, int strokePx) {
+    public static OtpRibbonDrawable otpRibbonCard(UiPalette palette, float radiusPx, int ribbonWidthPx, int strokePx) {
         return new OtpRibbonDrawable(palette, radiusPx, ribbonWidthPx, strokePx);
     }
 
-    static final class HeaderWaveDrawable extends Drawable {
+    public static Drawable rippleWrap(Drawable content, float radiusPx, int rippleColor) {
+        GradientDrawable mask = new GradientDrawable();
+        mask.setColor(Color.WHITE);
+        mask.setCornerRadius(radiusPx);
+        return new RippleDrawable(ColorStateList.valueOf(rippleColor), content, mask);
+    }
+
+    public static Drawable rippleWrap(Drawable content, float[] radiiPx, int rippleColor) {
+        GradientDrawable mask = new GradientDrawable();
+        mask.setColor(Color.WHITE);
+        mask.setCornerRadii(radiiPx);
+        return new RippleDrawable(ColorStateList.valueOf(rippleColor), content, mask);
+    }
+
+    public static final class HeaderWaveDrawable extends Drawable {
         private final UiPalette palette;
         private final Paint bgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint wavePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path wavePath = new Path();
+        private ValueAnimator waveAnimator;
         private int waveBottomPx;
         private int lastW = -1;
         private int lastBottom = -1;
@@ -70,11 +89,28 @@ final class FluidRibbonDrawables {
             wavePaint.setAlpha(palette.dark ? 54 : 36);
         }
 
-        void setWaveBottomPx(int waveBottomPx) {
+        public void setWaveBottomPx(int waveBottomPx) {
             if (this.waveBottomPx == waveBottomPx) return;
             this.waveBottomPx = waveBottomPx;
             lastBottom = -1;
             invalidateSelf();
+        }
+
+        public void animateWaveBottomPx(int targetBottomPx) {
+            if (waveAnimator != null) {
+                waveAnimator.cancel();
+                waveAnimator = null;
+            }
+            if (waveBottomPx == targetBottomPx) return;
+            if (!UiMotion.isEnabled()) {
+                setWaveBottomPx(targetBottomPx);
+                return;
+            }
+            waveAnimator = ValueAnimator.ofInt(waveBottomPx, targetBottomPx);
+            waveAnimator.setDuration(UiMotion.DURATION_STANDARD);
+            waveAnimator.setInterpolator(UiMotion.STANDARD_DECEL);
+            waveAnimator.addUpdateListener(anim -> setWaveBottomPx((Integer) anim.getAnimatedValue()));
+            waveAnimator.start();
         }
 
         @Override public void draw(Canvas canvas) {
@@ -128,7 +164,7 @@ final class FluidRibbonDrawables {
         @Override public int getOpacity() { return PixelFormat.OPAQUE; }
     }
 
-    private static final class OtpRibbonDrawable extends Drawable {
+    public static final class OtpRibbonDrawable extends Drawable {
         private final UiPalette palette;
         private final float radiusPx;
         private final int ribbonWidthPx;
@@ -147,6 +183,16 @@ final class FluidRibbonDrawables {
             strokePaint.setStyle(Paint.Style.STROKE);
             strokePaint.setStrokeWidth(Math.max(1, strokePx));
             strokePaint.setColor(palette.border);
+        }
+
+        public void setCopiedState(boolean copied) {
+            fillPaint.setColor(copied ? palette.successSurface : palette.verificationSurface);
+            strokePaint.setColor(copied ? withAlpha(palette.success, 90) : palette.border);
+            invalidateSelf();
+        }
+
+        private static int withAlpha(int color, int alpha) {
+            return (color & 0x00FFFFFF) | ((alpha & 0xFF) << 24);
         }
 
         @Override public void draw(Canvas canvas) {

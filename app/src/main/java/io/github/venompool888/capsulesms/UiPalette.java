@@ -12,6 +12,7 @@ public final class UiPalette {
     public final int surfaceMuted;
     public final int surfaceSelected;
     public final int border;
+    public final int borderFocus;
     public final int searchFill;
     public final int textPrimary;
     public final int textSecondary;
@@ -23,6 +24,8 @@ public final class UiPalette {
     public final int violet;
     public final int violetText;
     public final int violetSurface;
+    public final int success;
+    public final int successSurface;
     public final int danger;
     public final int dangerSurface;
     public final int messageIncoming;
@@ -37,6 +40,8 @@ public final class UiPalette {
     public final int ribbonMid;
     public final int ribbonEnd;
     public final int scrollThumb;
+    public final int ripple;
+    public final int rippleOnAccent = 0x33FFFFFF;
 
     private UiPalette(boolean dark) {
         this.dark = dark;
@@ -45,6 +50,7 @@ public final class UiPalette {
         surfaceMuted = color(dark, 0xFF172B31, 0xFFEBF5F6);
         surfaceSelected = color(dark, 0xFF16343E, 0xFFDFF3F5);
         border = color(dark, 0xFF1E353D, 0xFFDFEEEE);
+        borderFocus = color(dark, 0xFF26B4F2, 0xFF007685);
         searchFill = color(dark, 0xDE14262C, 0xCCFFFFFF);
         textPrimary = color(dark, 0xFFE8F5F7, 0xFF0F272E);
         textSecondary = color(dark, 0xFFADC6CD, 0xFF416068);
@@ -56,6 +62,8 @@ public final class UiPalette {
         violet = color(dark, 0xFF6847BD, 0xFF6E50D6);
         violetText = color(dark, 0xFFC4B5FD, 0xFF5D3FD3);
         violetSurface = color(dark, 0xFF2B2245, 0xFFEDE6FF);
+        success = color(dark, 0xFF34D399, 0xFF0F7E6A);
+        successSurface = color(dark, 0xFF0E3A2C, 0xFFDCFCE7);
         danger = color(dark, 0xFFFF8791, 0xFFDC414C);
         dangerSurface = color(dark, 0xFF4A2229, 0xFFFFEBEE);
         messageIncoming = color(dark, 0xFF14242B, 0xFFFFFFFF);
@@ -70,6 +78,7 @@ public final class UiPalette {
         ribbonMid = 0xFF26B4F2;
         ribbonEnd = 0xFF34D399;
         scrollThumb = color(dark, 0x88649BA6, 0x68007685);
+        ripple = color(dark, 0x22E8F5F7, 0x1A0F272E);
     }
 
     public static UiPalette from(Activity activity) {

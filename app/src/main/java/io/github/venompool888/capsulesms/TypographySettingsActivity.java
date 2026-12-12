@@ -60,7 +60,14 @@ public final class TypographySettingsActivity extends Activity {
         back.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         back.setGravity(Gravity.CENTER_VERTICAL);
         back.setMinHeight(dp(56));
-        back.setOnClickListener(v -> finish());
+        back.setPadding(dp(4), 0, dp(8), 0);
+        back.setBackground(FluidRibbonDrawables.rippleWrap(
+                rounded(Color.TRANSPARENT, 14), dp(14), palette.ripple));
+        UiMotion.attachPressScale(back, 0.97f);
+        back.setOnClickListener(v -> {
+            UiMotion.performTick(v);
+            finish();
+        });
         root.addView(back);
 
         TextView description = text("分别调整消息列表和会话界面。系统“字体大小”仍然会在这些设置基础上生效。", 14,
@@ -84,8 +91,16 @@ public final class TypographySettingsActivity extends Activity {
         pageParams.setMargins(0, dp(18), 0, 0);
         root.addView(pageContent, pageParams);
 
-        inboxTab.setOnClickListener(v -> showPage(true));
-        conversationTab.setOnClickListener(v -> showPage(false));
+        UiMotion.attachPressScale(inboxTab, 0.97f);
+        UiMotion.attachPressScale(conversationTab, 0.97f);
+        inboxTab.setOnClickListener(v -> {
+            UiMotion.performTick(v);
+            showPage(true);
+        });
+        conversationTab.setOnClickListener(v -> {
+            UiMotion.performTick(v);
+            showPage(false);
+        });
         showPage(true);
         setContentView(scroll);
         scroll.requestApplyInsets();
@@ -96,6 +111,14 @@ public final class TypographySettingsActivity extends Activity {
         styleTab(conversationTab, !inbox);
         pageContent.removeAllViews();
         if (inbox) buildInboxPage(); else buildConversationPage();
+        if (UiMotion.isEnabled()) {
+            pageContent.setAlpha(0.90f);
+            pageContent.animate()
+                    .alpha(1f)
+                    .setDuration(100L)
+                    .setInterpolator(UiMotion.STANDARD_DECEL)
+                    .start();
+        }
         if (settingsScroll != null) settingsScroll.post(() -> settingsScroll.smoothScrollTo(0, 0));
     }
 
@@ -217,6 +240,7 @@ public final class TypographySettingsActivity extends Activity {
         root.addView(copy, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         TextView time = text(timeValue, 13, palette.textMuted);
+        time.setFontFeatureSettings("tnum");
         time.setGravity(Gravity.END);
         root.addView(time, new LinearLayout.LayoutParams(dp(layoutProfile.metaWidthDp),
                 ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -229,7 +253,13 @@ public final class TypographySettingsActivity extends Activity {
         TextView bubble = text(value, 15, outgoing ? Color.WHITE : palette.textPrimary);
         bubble.setPadding(dp(14), dp(9), dp(14), dp(9));
         bubble.setMaxWidth(Math.round(getResources().getDisplayMetrics().widthPixels * 0.72f));
-        bubble.setBackground(rounded(outgoing ? palette.accent : palette.messageIncoming, 18));
+        float[] radii = outgoing
+                ? new float[] {dp(18), dp(18), dp(18), dp(18), dp(6), dp(6), dp(18), dp(18)}
+                : new float[] {dp(18), dp(18), dp(18), dp(18), dp(18), dp(18), dp(6), dp(6)};
+        bubble.setBackground(outgoing
+                ? FluidRibbonDrawables.gradientBubble(palette.accent, palette.accentEnd, radii)
+                : FluidRibbonDrawables.borderedBubble(
+                        palette.messageIncoming, palette.border, radii, dp(1)));
         line.addView(bubble, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         return new BubblePreview(line, bubble);
@@ -242,6 +272,7 @@ public final class TypographySettingsActivity extends Activity {
         title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         TextView value = text(formatter.apply(current), 14, palette.accentText);
         value.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        value.setFontFeatureSettings("tnum");
         value.setGravity(Gravity.END);
         header.addView(title, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1));
@@ -256,8 +287,14 @@ public final class TypographySettingsActivity extends Activity {
         seek.setMinHeight(dp(44));
         seek.setContentDescription(label);
         seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            private int lastStep = current;
+
             @Override public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
                 int setting = progress + minimum;
+                if (fromUser && setting != lastStep) {
+                    lastStep = setting;
+                    UiMotion.performTick(bar);
+                }
                 consumer.accept(setting);
                 value.setText(formatter.apply(setting));
                 render.run();
@@ -274,8 +311,14 @@ public final class TypographySettingsActivity extends Activity {
         button.setTextSize(14);
         button.setTextColor(palette.accentText);
         button.setAllCaps(false);
-        button.setBackground(rounded(palette.accentSurface, 18));
-        button.setOnClickListener(v -> reset.run());
+        button.setBackground(FluidRibbonDrawables.rippleWrap(
+                FluidRibbonDrawables.borderedCard(palette.accentSurface, palette.border, dp(18), dp(1)),
+                dp(18), palette.ripple));
+        UiMotion.attachPressScale(button, 0.96f);
+        button.setOnClickListener(v -> {
+            UiMotion.performTick(v);
+            reset.run();
+        });
         LinearLayout.LayoutParams params = matchWrap();
         params.setMargins(0, dp(20), 0, 0);
         pageContent.addView(button, params);
@@ -285,7 +328,8 @@ public final class TypographySettingsActivity extends Activity {
         LinearLayout preview = new LinearLayout(this);
         preview.setOrientation(LinearLayout.VERTICAL);
         preview.setPadding(dp(12), dp(12), dp(12), dp(12));
-        preview.setBackground(rounded(palette.surface, 22));
+        preview.setBackground(FluidRibbonDrawables.borderedCard(
+                palette.surface, palette.border, dp(22), dp(1)));
         return preview;
     }
 
@@ -305,7 +349,9 @@ public final class TypographySettingsActivity extends Activity {
 
     private void styleTab(TextView tab, boolean selected) {
         tab.setTextColor(selected ? Color.WHITE : palette.textSecondary);
-        tab.setBackground(rounded(selected ? palette.accent : Color.TRANSPARENT, 17));
+        tab.setBackground(FluidRibbonDrawables.rippleWrap(
+                rounded(selected ? palette.accent : Color.TRANSPARENT, 17),
+                dp(17), selected ? palette.rippleOnAccent : palette.ripple));
         tab.setSelected(selected);
     }
 

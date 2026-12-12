@@ -30,6 +30,8 @@ import com.google.mlkit.vision.codescanner.GmsBarcodeScanner;
 import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions;
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanning;
 
+import io.github.venompool888.capsulesms.FluidRibbonDrawables;
+import io.github.venompool888.capsulesms.UiMotion;
 import io.github.venompool888.capsulesms.UiPalette;
 
 import java.text.DateFormat;
@@ -248,11 +250,13 @@ public final class CloudSyncActivity extends Activity {
         TextView accountTab = modeTab("账号密码", !useEnrollmentCode);
         codeTab.setOnClickListener(v -> {
             if (connectBusy || useEnrollmentCode) return;
+            UiMotion.performTick(v);
             useEnrollmentCode = true;
             renderConnectForm();
         });
         accountTab.setOnClickListener(v -> {
             if (connectBusy || !useEnrollmentCode) return;
+            UiMotion.performTick(v);
             useEnrollmentCode = false;
             renderConnectForm();
         });
@@ -272,7 +276,10 @@ public final class CloudSyncActivity extends Activity {
                 selected ? Color.WHITE : palette.textSecondary);
         tab.setGravity(Gravity.CENTER);
         tab.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        tab.setBackground(rounded(selected ? palette.accent : Color.TRANSPARENT, 11));
+        tab.setBackground(FluidRibbonDrawables.rippleWrap(
+                rounded(selected ? palette.accent : Color.TRANSPARENT, 11),
+                dp(11), selected ? palette.rippleOnAccent : palette.ripple));
+        UiMotion.attachPressScale(tab, 0.96f);
         tab.setContentDescription(label + "连接方式");
         return tab;
     }
@@ -667,6 +674,7 @@ public final class CloudSyncActivity extends Activity {
         toggle.setContentDescription(label);
         toggle.setOnCheckedChangeListener((button, value) -> {
             if (bindingSwitch) return;
+            UiMotion.performTick(button);
             toggleRoute(deviceId, push, value, button, inlineError);
         });
         LinearLayout.LayoutParams toggleParams = new LinearLayout.LayoutParams(
@@ -971,7 +979,11 @@ public final class CloudSyncActivity extends Activity {
         field.setSingleLine(true);
         field.setGravity(Gravity.CENTER_VERTICAL);
         field.setPadding(dp(14), 0, dp(14), 0);
-        field.setBackground(rounded(palette.surfaceMuted, 14));
+        final GradientDrawable fieldBg = FluidRibbonDrawables.borderedCard(
+                palette.surfaceMuted, palette.border, dp(14), dp(1));
+        field.setBackground(fieldBg);
+        field.setOnFocusChangeListener((v, hasFocus) -> fieldBg.setStroke(
+                dp(hasFocus ? 2 : 1), hasFocus ? palette.borderFocus : palette.border));
         field.setMinHeight(dp(48));
         if (password) field.setInputType(
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
@@ -991,7 +1003,8 @@ public final class CloudSyncActivity extends Activity {
         LinearLayout value = new LinearLayout(this);
         value.setOrientation(LinearLayout.VERTICAL);
         value.setPadding(dp(16), dp(16), dp(16), dp(16));
-        value.setBackground(rounded(palette.surface, 20));
+        value.setBackground(FluidRibbonDrawables.borderedCard(
+                palette.surface, palette.border, dp(20), dp(1)));
         return value;
     }
 
@@ -1008,7 +1021,10 @@ public final class CloudSyncActivity extends Activity {
         button.setTextSize(14);
         button.setTextColor(Color.WHITE);
         button.setAllCaps(false);
-        button.setBackground(rounded(palette.accent, 16));
+        button.setBackground(FluidRibbonDrawables.rippleWrap(
+                FluidRibbonDrawables.gradientPill(palette.accent, palette.accentEnd, dp(16)),
+                dp(16), palette.rippleOnAccent));
+        UiMotion.attachPressScale(button, 0.96f);
         return button;
     }
 
@@ -1018,7 +1034,10 @@ public final class CloudSyncActivity extends Activity {
         button.setTextSize(14);
         button.setTextColor(palette.textPrimary);
         button.setAllCaps(false);
-        button.setBackground(rounded(palette.surfaceMuted, 16));
+        button.setBackground(FluidRibbonDrawables.rippleWrap(
+                FluidRibbonDrawables.borderedCard(palette.surfaceMuted, palette.border, dp(16), dp(1)),
+                dp(16), palette.ripple));
+        UiMotion.attachPressScale(button, 0.96f);
         return button;
     }
 
@@ -1028,7 +1047,9 @@ public final class CloudSyncActivity extends Activity {
         button.setTextSize(14);
         button.setTextColor(palette.danger);
         button.setAllCaps(false);
-        button.setBackground(rounded(palette.dangerSurface, 16));
+        button.setBackground(FluidRibbonDrawables.rippleWrap(
+                rounded(palette.dangerSurface, 16), dp(16), palette.ripple));
+        UiMotion.attachPressScale(button, 0.96f);
         return button;
     }
 
