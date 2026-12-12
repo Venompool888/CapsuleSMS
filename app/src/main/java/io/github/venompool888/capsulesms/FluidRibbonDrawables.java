@@ -1,6 +1,5 @@
 package io.github.venompool888.capsulesms;
 
-import android.animation.ValueAnimator;
 import android.content.res.ColorStateList;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -15,6 +14,9 @@ import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
+import android.view.View;
+
+import io.github.venompool888.capsulesms.ui.motion.Motion;
 
 /** Vector-precision drawables implementing the P2 Fluid Ribbon visual language. */
 public final class FluidRibbonDrawables {
@@ -77,7 +79,7 @@ public final class FluidRibbonDrawables {
         private final Paint bgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint wavePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path wavePath = new Path();
-        private ValueAnimator waveAnimator;
+        private Motion.SpringHandle waveSpring;
         private int waveBottomPx;
         private int lastW = -1;
         private int lastBottom = -1;
@@ -96,21 +98,42 @@ public final class FluidRibbonDrawables {
             invalidateSelf();
         }
 
-        public void animateWaveBottomPx(int targetBottomPx) {
-            if (waveAnimator != null) {
-                waveAnimator.cancel();
-                waveAnimator = null;
-            }
-            if (waveBottomPx == targetBottomPx) return;
-            if (!UiMotion.isEnabled()) {
-                setWaveBottomPx(targetBottomPx);
+        public void animateWaveBottomPx(View owner, int targetBottomPx) {
+            if (waveBottomPx == targetBottomPx && waveSpring == null) return;
+            if (owner != null) {
+                waveSpring = Motion.springValue(
+                        owner,
+                        "header_wave",
+                        waveBottomPx,
+                        targetBottomPx,
+                        null,
+                        Motion.Tier.SMOOTH,
+                        0.5f,
+                        v -> setWaveBottomPx(Math.round(v)),
+                        () -> {
+                            setWaveBottomPx(targetBottomPx);
+                            waveSpring = null;
+                        });
                 return;
             }
-            waveAnimator = ValueAnimator.ofInt(waveBottomPx, targetBottomPx);
-            waveAnimator.setDuration(UiMotion.DURATION_STANDARD);
-            waveAnimator.setInterpolator(UiMotion.STANDARD_DECEL);
-            waveAnimator.addUpdateListener(anim -> setWaveBottomPx((Integer) anim.getAnimatedValue()));
-            waveAnimator.start();
+            float initialVel = 0f;
+            if (waveSpring != null) {
+                initialVel = waveSpring.currentVelocity();
+                waveSpring.cancel();
+                waveSpring = null;
+            }
+            waveSpring = Motion.springDetached(
+                    null,
+                    waveBottomPx,
+                    targetBottomPx,
+                    initialVel,
+                    Motion.Tier.SMOOTH,
+                    0.5f,
+                    v -> setWaveBottomPx(Math.round(v)),
+                    () -> {
+                        setWaveBottomPx(targetBottomPx);
+                        waveSpring = null;
+                    });
         }
 
         @Override public void draw(Canvas canvas) {
@@ -185,10 +208,19 @@ public final class FluidRibbonDrawables {
             strokePaint.setColor(palette.border);
         }
 
-        public void setCopiedState(boolean copied) {
-            fillPaint.setColor(copied ? palette.successSurface : palette.verificationSurface);
-            strokePaint.setColor(copied ? withAlpha(palette.success, 90) : palette.border);
-            invalidateSelf();
+        public void setCopiedState(View owner, boolean copied) {
+            int targetFill = copied ? palette.successSurface : palette.verificationSurface;
+            int targetStroke = copied ? withAlpha(palette.success, 90) : palette.border;
+            int currentFill = fillPaint.getColor();
+            int currentStroke = strokePaint.getColor();
+            Motion.animateColor(owner, "otp_fill", currentFill, targetFill, color -> {
+                fillPaint.setColor(color);
+                invalidateSelf();
+            });
+            Motion.animateColor(owner, "otp_stroke", currentStroke, targetStroke, color -> {
+                strokePaint.setColor(color);
+                invalidateSelf();
+            });
         }
 
         private static int withAlpha(int color, int alpha) {

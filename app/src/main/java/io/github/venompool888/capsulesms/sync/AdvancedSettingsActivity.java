@@ -15,8 +15,8 @@ import android.widget.TextView;
 
 import io.github.venompool888.capsulesms.FluidRibbonDrawables;
 import io.github.venompool888.capsulesms.TypographySettingsActivity;
-import io.github.venompool888.capsulesms.UiMotion;
 import io.github.venompool888.capsulesms.UiPalette;
+import io.github.venompool888.capsulesms.ui.motion.Motion;
 
 public final class AdvancedSettingsActivity extends Activity {
     private UiPalette palette;
@@ -43,9 +43,9 @@ public final class AdvancedSettingsActivity extends Activity {
         back.setPadding(dp(4), 0, dp(8), 0);
         back.setBackground(FluidRibbonDrawables.rippleWrap(
                 rounded(Color.TRANSPARENT, 14), dp(14), palette.ripple));
-        UiMotion.attachPressScale(back, 0.97f);
+        Motion.attachPressScale(back);
         back.setOnClickListener(v -> {
-            UiMotion.performTick(v);
+            Motion.performTick(v);
             finish();
         });
         root.addView(back, new LinearLayout.LayoutParams(
@@ -62,7 +62,7 @@ public final class AdvancedSettingsActivity extends Activity {
         cloud.setBackground(FluidRibbonDrawables.rippleWrap(
                 FluidRibbonDrawables.borderedCard(palette.surface, palette.border, dp(22), dp(1)),
                 dp(22), palette.ripple));
-        UiMotion.attachPressScale(cloud, 0.985f);
+        Motion.attachPressScale(cloud);
         TextView title = text("云备份与同步", 18, palette.textPrimary);
         title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         TextView subtitle = text("通过自建服务器在已授权设备间加密同步短信", 13,
@@ -71,7 +71,7 @@ public final class AdvancedSettingsActivity extends Activity {
         cloud.addView(title);
         cloud.addView(subtitle);
         cloud.setOnClickListener(v -> {
-            UiMotion.performTick(v);
+            Motion.performTick(v);
             startActivity(new Intent(this, CloudSyncActivity.class));
         });
         root.addView(cloud, new LinearLayout.LayoutParams(
@@ -83,7 +83,7 @@ public final class AdvancedSettingsActivity extends Activity {
         typography.setBackground(FluidRibbonDrawables.rippleWrap(
                 FluidRibbonDrawables.borderedCard(palette.surface, palette.border, dp(22), dp(1)),
                 dp(22), palette.ripple));
-        UiMotion.attachPressScale(typography, 0.985f);
+        Motion.attachPressScale(typography);
         TextView typographyTitle = text("显示与文字", 18, palette.textPrimary);
         typographyTitle.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         TextView typographySubtitle = text("调节消息字号和行间距，支持实时预览", 13,
@@ -92,7 +92,7 @@ public final class AdvancedSettingsActivity extends Activity {
         typography.addView(typographyTitle);
         typography.addView(typographySubtitle);
         typography.setOnClickListener(v -> {
-            UiMotion.performTick(v);
+            Motion.performTick(v);
             startActivity(new Intent(this, TypographySettingsActivity.class));
         });
         LinearLayout.LayoutParams typographyParams = new LinearLayout.LayoutParams(
@@ -101,13 +101,11 @@ public final class AdvancedSettingsActivity extends Activity {
         root.addView(typography, typographyParams);
         setContentView(root);
         root.requestApplyInsets();
-        if (UiMotion.isEnabled()) {
-            root.setAlpha(0.90f);
-            root.animate()
-                    .alpha(1f)
-                    .setDuration(100L)
-                    .setInterpolator(UiMotion.STANDARD_DECEL)
-                    .start();
+        if (Motion.isEnabled(this)) {
+            root.setAlpha(0.86f);
+            root.setTranslationY(dp(8));
+            Motion.springAlpha(root, 1f, Motion.Tier.SMOOTH, null);
+            Motion.springTranslationY(root, 0f, Motion.Tier.SMOOTH, 0f, null);
         }
     }
 

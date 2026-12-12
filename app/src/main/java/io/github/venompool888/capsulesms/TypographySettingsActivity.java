@@ -15,6 +15,9 @@ import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.TextView;
 
+import io.github.venompool888.capsulesms.ui.motion.Motion;
+import io.github.venompool888.capsulesms.ui.motion.RollingNumberView;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -29,6 +32,8 @@ public final class TypographySettingsActivity extends Activity {
     private LinearLayout pageContent;
     private TextView inboxTab;
     private TextView conversationTab;
+    private boolean tabsInitialized;
+    private boolean selectedInboxTab = true;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -63,9 +68,9 @@ public final class TypographySettingsActivity extends Activity {
         back.setPadding(dp(4), 0, dp(8), 0);
         back.setBackground(FluidRibbonDrawables.rippleWrap(
                 rounded(Color.TRANSPARENT, 14), dp(14), palette.ripple));
-        UiMotion.attachPressScale(back, 0.97f);
+        Motion.attachPressScale(back);
         back.setOnClickListener(v -> {
-            UiMotion.performTick(v);
+            Motion.performTick(v);
             finish();
         });
         root.addView(back);
@@ -91,33 +96,38 @@ public final class TypographySettingsActivity extends Activity {
         pageParams.setMargins(0, dp(18), 0, 0);
         root.addView(pageContent, pageParams);
 
-        UiMotion.attachPressScale(inboxTab, 0.97f);
-        UiMotion.attachPressScale(conversationTab, 0.97f);
+        Motion.attachPressScale(inboxTab);
+        Motion.attachPressScale(conversationTab);
         inboxTab.setOnClickListener(v -> {
-            UiMotion.performTick(v);
+            Motion.performTick(v);
             showPage(true);
         });
         conversationTab.setOnClickListener(v -> {
-            UiMotion.performTick(v);
+            Motion.performTick(v);
             showPage(false);
         });
         showPage(true);
+        tabsInitialized = true;
         setContentView(scroll);
         scroll.requestApplyInsets();
     }
 
     private void showPage(boolean inbox) {
-        styleTab(inboxTab, inbox);
-        styleTab(conversationTab, !inbox);
+        boolean animateTabChange = tabsInitialized && selectedInboxTab != inbox;
+        selectedInboxTab = inbox;
+        styleTab(inboxTab, inbox, animateTabChange);
+        styleTab(conversationTab, !inbox, animateTabChange);
         pageContent.removeAllViews();
         if (inbox) buildInboxPage(); else buildConversationPage();
-        if (UiMotion.isEnabled()) {
-            pageContent.setAlpha(0.90f);
-            pageContent.animate()
-                    .alpha(1f)
-                    .setDuration(100L)
-                    .setInterpolator(UiMotion.STANDARD_DECEL)
-                    .start();
+        Motion.cancelAll(pageContent);
+        if (Motion.isEnabled(this)) {
+            pageContent.setAlpha(0.86f);
+            pageContent.setTranslationY(dp(6));
+            Motion.springAlpha(pageContent, 1f, Motion.Tier.SMOOTH, null);
+            Motion.springTranslationY(pageContent, 0f, Motion.Tier.SMOOTH, 0f, null);
+        } else {
+            pageContent.setAlpha(1f);
+            pageContent.setTranslationY(0f);
         }
         if (settingsScroll != null) settingsScroll.post(() -> settingsScroll.smoothScrollTo(0, 0));
     }
@@ -270,10 +280,12 @@ public final class TypographySettingsActivity extends Activity {
         LinearLayout header = row();
         TextView title = text(label, 16, palette.textPrimary);
         title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        TextView value = text(formatter.apply(current), 14, palette.accentText);
+        RollingNumberView value = new RollingNumberView(this);
+        value.setTextSizeSp(14);
+        value.setTextColor(palette.accentText);
         value.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        value.setFontFeatureSettings("tnum");
-        value.setGravity(Gravity.END);
+        value.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+        value.setInitialValue(current, formatter.apply(current));
         header.addView(title, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         header.addView(value);
@@ -293,10 +305,10 @@ public final class TypographySettingsActivity extends Activity {
                 int setting = progress + minimum;
                 if (fromUser && setting != lastStep) {
                     lastStep = setting;
-                    UiMotion.performTick(bar);
+                    Motion.performTick(bar);
                 }
                 consumer.accept(setting);
-                value.setText(formatter.apply(setting));
+                value.setValue(setting, formatter.apply(setting), fromUser);
                 render.run();
             }
             @Override public void onStartTrackingTouch(SeekBar bar) {}
@@ -314,9 +326,9 @@ public final class TypographySettingsActivity extends Activity {
         button.setBackground(FluidRibbonDrawables.rippleWrap(
                 FluidRibbonDrawables.borderedCard(palette.accentSurface, palette.border, dp(18), dp(1)),
                 dp(18), palette.ripple));
-        UiMotion.attachPressScale(button, 0.96f);
+        Motion.attachPressScale(button);
         button.setOnClickListener(v -> {
-            UiMotion.performTick(v);
+            Motion.performTick(v);
             reset.run();
         });
         LinearLayout.LayoutParams params = matchWrap();
@@ -347,11 +359,27 @@ public final class TypographySettingsActivity extends Activity {
         return tab;
     }
 
-    private void styleTab(TextView tab, boolean selected) {
-        tab.setTextColor(selected ? Color.WHITE : palette.textSecondary);
+    private void styleTab(TextView tab, boolean selected, boolean animate) {
+        int targetText = selected ? Color.WHITE : palette.textSecondary;
+        int targetBg = selected ? palette.accent : Color.TRANSPARENT;
+        GradientDrawable fill;
+        if (tab.getTag() instanceof GradientDrawable) {
+            fill = (GradientDrawable) tab.getTag();
+        } else {
+            fill = rounded(targetBg, 17);
+            tab.setTag(fill);
+        }
         tab.setBackground(FluidRibbonDrawables.rippleWrap(
-                rounded(selected ? palette.accent : Color.TRANSPARENT, 17),
-                dp(17), selected ? palette.rippleOnAccent : palette.ripple));
+                fill, dp(17), selected ? palette.rippleOnAccent : palette.ripple));
+        if (animate && Motion.isEnabled(this)) {
+            int fromText = tab.getCurrentTextColor();
+            int fromBg = selected ? Color.TRANSPARENT : palette.accent;
+            Motion.animateColor(tab, "tab_text", fromText, targetText, tab::setTextColor);
+            Motion.animateColor(tab, "tab_bg", fromBg, targetBg, fill::setColor);
+        } else {
+            tab.setTextColor(targetText);
+            fill.setColor(targetBg);
+        }
         tab.setSelected(selected);
     }
 
