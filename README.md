@@ -26,10 +26,12 @@
 
 ---
 
-> **English summary:** Capsule SMS is a local-first SMS/MMS app tuned for OPPO/ColorOS and also tested on Pixel. It features on-device OTP recognition, dual-SIM sending, a recoverable trash and optional self-hosted end-to-end sync. The rest of this README is in Chinese.
+> **English summary:** Capsule SMS is a local-first, trilingual (English / 简体中文 / Русский) Android 16+ SMS/MMS app with on-device OTP recognition, dual-SIM sending, recoverable trash, official signed release builds, and optional self-hosted E2EE cloud sync. The rest of this README is in Chinese.
 
 > [!IMPORTANT]
-> 当前版本 `0.3.0`（`minSdk = 36`）优先在 **OPPO CPH2797（ColorOS 16）**、**Google Pixel** 与 **Samsung One UI** 上验证。作为常规默认短信应用，需要授予系统默认短信角色才能完整收发与写入系统 SMS / MMS 库。
+> 当前版本 `0.4.0`（`minSdk = 36`）已在 **Samsung SM-S948B**、**Google Pixel 11 Pro XL** 与 **OPPO CPH2797（ColorOS 16）** 上验证。作为常规默认短信应用，需要授予系统默认短信角色才能完整收发与写入系统 SMS / MMS 库。
+>
+> **从 `0.3.0` debug 测试包升级提示**：`0.4.0` 起已切换为长期稳定的**官方正式签名发布包**，首次从 `0.3.0` 升级前需先卸载旧版 debug 包再安装 `app-release.apk`（系统 SMS/MMS 数据库由 Android 自动保留，云同步与回收站需重新配置；后续 `0.4.0+` 版本均可无损覆盖升级）。
 
 ## 为什么再写一个短信应用？
 
@@ -42,20 +44,21 @@
 
 | 能力 | 实际体验 |
 | --- | --- |
-| **本地验证码提取** | 保守规则提取短信验证码并在列表高亮，点一下就复制；短信正文绝不上传云端 |
-| **完整的短信对话** | 会话列表、未读计数、关键词搜索、单聊详情、新建对话与长短信自动分片发送 |
-| **发送与送达回执** | 清晰展示正在发送、已发送、已送达与失败状态，长短信会聚合全部分片回执 |
+| **本地验证码提取** | 与 FluidCapsule 对齐的高精度本地规则提取（支持中/英/俄/德多语关键词、`3-3` 与 `G-` 码及精确区间高亮），点一下就复制；短信正文绝不上传云端 |
+| **中英俄三语界面** | 完整覆盖 English / 简体中文 / Русский，内置基于系统 `LocaleManager` 的应用内语言切换与本地化通知渠道 |
+| **完整的短信对话** | 会话列表、未读计数、关键词搜索、系统黑名单过滤（`BlockedNumberContract`）、单聊详情、新建对话与长短信自动分片发送 |
+| **发送与可选送达回执** | 清晰展示正在发送、已发送、已送达与失败状态，支持可选 PDU `TP-Status` 真实送达验证与长短信全分片聚合 |
 | **彩信与群组消息** | 支持收发 MMS、图片 / 音频 / 视频附件预览，以及群组收件人 |
 | **双卡顺手选卡** | 清晰标识 SIM 卡槽与号码，写短信和回复前随时切换发信卡 |
 | **误删可恢复回收站** | 删掉的 SMS 会先进入回收站（支持 7 / 30 / 90 天或永久保留），可单条恢复或彻底清理 |
 | **4 套自适应桌面图标** | 默认采用全新 **Material 3 Expressive「三彩流波」**纯矢量图标（支持 Android 13+ Monet 动态取色），应用内仍保留「七彩流光 / 双彩流线 / 液体省略号」3 套经典暗色风格可随时切换 |
-| **可选端到端云同步** | 连上你自己的中继服务器，只向明确勾选的设备推送加密信封 |
+| **可选端到端云同步** | 连上你自己的中继服务器，支持 TOFU 公钥固定、SHA-256 安全码核验、按设备路由与显式授权（默认关闭）的远程发信审计 |
 
 ### 如实说明当前能力边界
-- **默认完全离线**：不配置云同步时，应用没有任何后台联网行为。
+- **默认完全离线**：不配置云同步时，应用没有任何后台联网行为；Release 构建启用 fail-closed 网络安全策略，仅允许 HTTPS（拒绝明文 HTTP）。
 - **SMS 与 MMS 删除区别**：普通短信删除会进入可恢复回收站；彩信及其附件删除属于系统永久操作，删除前会明确提醒。
 - **云同步范围**：当前云同步仅覆盖 SMS 短信文本，不包含 MMS 彩信或媒体附件；彩信已接入系统 API 并完成真机界面冒烟测试，仍需更多不同运营商实网验证。
-- **安装包说明**：目前 GitHub Releases 提供的是 debug-signed 测试版 APK，尚未建立正式发布签名密钥与全机型兼容矩阵。
+- **安装包说明**：`v0.4.0` 起 GitHub Releases 正式提供开启 R8 与资源缩减的**官方正式签名 Release APK**（`app-release.apk`）与 `SHA256SUMS.txt` 校验文件。
 
 ---
 
@@ -63,8 +66,9 @@
 
 如果你习惯“备用机插卡收短信、主力机直接看验证码”，可以用它配对自建中继服务器，同步给另一台胶囊短信，或者直接推送到主力机上的 [流体胶囊 (FluidCapsule)](https://github.com/Venompool888/FluidCapsule) 实时胶囊里。
 
-- **默认隐藏入口**：日常不显示、不连网。在应用内「应用图标」选择弹窗里**连续点击当前选中图标 3 次**，即可进入「高级设置 → 云备份与同步」。
-- **零信任加密**：设备令牌与 P-256 密钥均存放在 Android Keystore 内；每条短信使用 AES-256-GCM 加密，内容密钥通过 ECDH 分别封装给各接收设备——中继服务器只能看到账户关系、设备名、时间和密文包大小，无法读取短信原文。
+- **主菜单直达、默认关闭**：日常不启用时不连网；可在主菜单直接进入「云备份与同步」进行扫码配对、查看同步状态与逐设备开关接收/发送路由。
+- **零信任加密与 TOFU 安全码**：设备令牌与 P-256 密钥均存放在 Android Keystore 内；每条短信使用 AES-256-GCM 加密，内容密钥通过 ECDH 分别封装给各接收设备，并启用首次信任（TOFU）对端公钥固定与 **SHA-256 安全码** 核验——中继服务器无法读取短信原文或静默替换密钥。
+- **远程发信显式授权与审计**：允许其他设备通过本机代发短信（`allow_remote_send`）默认关闭，开启后每次远程发信都会弹出高优先级本地审计通知，并带有 40 分钟防重放去重保护。
 - **秒级实时 + 定时兜底**：连接后会启动低优先级 `remoteMessaging` 前台长轮询实现秒级推送，并辅以最小 15 分钟周期的 `JobScheduler`、离线待发队列与开屏手动拉取兜底。
 
 ---
@@ -84,11 +88,14 @@ cd CapsuleSMS
 # 构建 Debug APK（输出在 app/build/outputs/apk/debug/app-debug.apk）
 ./gradlew assembleDebug
 
-# 覆盖安装到已连接设备
-adb install -r app/build/outputs/apk/debug/app-debug.apk
+# 构建官方正式签名 Release APK（读取 macOS Keychain 与外部签名密钥，运行单元测试 + Lint + assembleRelease）
+./scripts/build-release.sh
+
+# 覆盖安装到已连接设备（Release 包）
+adb install -r app/build/outputs/apk/release/app-release.apk
 ```
 
-安装后打开应用，按提示授予必要权限并设为默认短信应用即可。
+也可直接从 [GitHub Releases](https://github.com/Venompool888/CapsuleSMS/releases/latest) 下载官方正式签名的 `app-release.apk` 并对照 `SHA256SUMS.txt` 校验。安装后打开应用，按提示授予必要权限并设为默认短信应用即可。
 
 ---
 
@@ -143,10 +150,11 @@ app/src/main/java/io/github/venompool888/capsulesms/
 - [x] Material 3 Expressive 纯矢量自适应图标与多样式切换
 - [x] 可选端到端加密自建云同步（支持配对胶囊短信与流体胶囊）
 - [x] MMS 彩信收发、群组收件人与媒体附件预览
-- [x] GitHub Actions CI 与测试版 APK 发布
+- [x] GitHub Actions CI（Android + 中继服务器）与官方正式签名 Release APK 发布
+- [x] 中 / 英 / 俄三语完整本地化与应用内语言切换
+- [x] 安全加固（TOFU 安全码、远程发信显式授权审计、Fail-Closed HTTPS、中继服务器优雅停机）
 - [ ] 更多运营商下的 MMS 实网兼容性验证
 - [ ] 更广泛的机型与系统版本适配矩阵
-- [ ] 正式签名发行版流程
 
 ---
 

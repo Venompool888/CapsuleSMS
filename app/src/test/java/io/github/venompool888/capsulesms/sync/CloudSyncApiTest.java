@@ -5,6 +5,8 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
+import io.github.venompool888.capsulesms.BuildConfig;
+
 import org.junit.Test;
 
 import java.io.ByteArrayInputStream;
@@ -106,7 +108,8 @@ public final class CloudSyncApiTest {
     }
 
     @Test public void userAgentTracksPackageVersionAndAuthRevokedDistinguishesRoute403() {
-        assertTrue(CloudSyncApi.userAgent().startsWith("CapsuleSMS-Android/0.3."));
+        assertFalse(BuildConfig.VERSION_NAME.isBlank());
+        assertEquals("CapsuleSMS-Android/" + BuildConfig.VERSION_NAME, CloudSyncApi.userAgent());
         assertTrue(new CloudSyncApi.ApiException(401, "unauthorized", "revoked").isAuthRevoked());
         assertTrue(new CloudSyncApi.ApiException(403, "user_disabled", "disabled").isAuthRevoked());
         assertFalse(new CloudSyncApi.ApiException(403, "target_not_authorized", "no remote send").isAuthRevoked());
