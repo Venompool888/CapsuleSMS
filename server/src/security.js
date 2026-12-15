@@ -50,10 +50,11 @@ export async function verifyPassword(password, encoded) {
 
 // An error whose message is meant for the person using the web page or app.
 // Anything else is treated as internal and shown only as a generic message.
-export function userError(message, status = 400) {
+export function userError(message, status = 400, code = undefined) {
   const error = new Error(message);
   error.status = status;
   error.expose = true;
+  if (code) error.code = code;
   return error;
 }
 
@@ -72,7 +73,8 @@ export function normalizeUsername(value) {
 }
 
 export function safeEqualText(left, right) {
-  const a = Buffer.from(String(left ?? ""));
-  const b = Buffer.from(String(right ?? ""));
+  if (typeof left !== "string" || typeof right !== "string") return false;
+  const a = Buffer.from(left, "utf8");
+  const b = Buffer.from(right, "utf8");
   return a.length === b.length && timingSafeEqual(a, b);
 }

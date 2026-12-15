@@ -5,7 +5,7 @@
 //
 //   node tools/mock-device.mjs connect [--name "Mock Phone"]
 //   node tools/mock-device.mjs devices
-//   node tools/mock-device.mjs route [--push all|<id,id>] [--receive all|<id,id>]
+//   node tools/mock-device.mjs route [--push all|<id,id>] [--receive all|<id,id>] [--allow-remote-send all|<id,id>]
 //   node tools/mock-device.mjs sms --from +61400000000 --body "Your code is 482913" [--type sent]
 //   node tools/mock-device.mjs remote-send --to <deviceId> --address +614... --body "hi" --sub 1
 //   node tools/mock-device.mjs listen        # print (and acknowledge) incoming messages
@@ -39,6 +39,7 @@ const { positionals, values: opts } = parseArgs({
     name: { type: "string", default: "Mock Phone" },
     push: { type: "string" },
     receive: { type: "string" },
+    "allow-remote-send": { type: "string" },
     from: { type: "string" },
     to: { type: "string" },
     address: { type: "string" },
@@ -216,6 +217,8 @@ function describeDevices(info) {
     if (device.id === info.currentDeviceId) tags.push("this mock");
     if (info.pushTo.includes(device.id)) tags.push("we push to it");
     if (info.receiveFrom.includes(device.id)) tags.push("we receive from it");
+    if (info.allowRemoteSendFrom?.includes(device.id)) tags.push("we allow remote send from it");
+    if (info.canRemoteSendTo?.includes(device.id)) tags.push("we can remote send via it");
     const seen = device.lastSeenAt ? new Date(device.lastSeenAt).toLocaleString() : "never";
     lines.push(`  ${device.id}  ${device.name} (${device.platform}), last seen ${seen}`
       + (tags.length ? `  [${tags.join(", ")}]` : ""));
@@ -271,6 +274,8 @@ const commands = {
     const updated = await call(state, "PUT", "/api/v1/sync-routes", {
       pushTo: pickIds(opts.push, peers.map((d) => d.id)) ?? info.pushTo,
       receiveFrom: pickIds(opts.receive, sourceIds) ?? info.receiveFrom.filter((id) => sourceIds.includes(id)),
+      allowRemoteSendFrom: pickIds(opts["allow-remote-send"], sourceIds)
+        ?? (info.allowRemoteSendFrom ?? []).filter((id) => sourceIds.includes(id)),
     });
     console.log(describeDevices(updated));
   },

@@ -2,7 +2,8 @@
 Description=Capsule SMS Sync tailnet-only HTTP socket
 
 [Socket]
-ListenStream=100.102.128.28:8445
+# Replace 100.x.y.z with your host's Tailscale IPv4 address.
+ListenStream=100.x.y.z:8445
 NoDelay=true
 
 [Install]

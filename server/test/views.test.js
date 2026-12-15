@@ -47,3 +47,25 @@ test("only revoked devices still shows the empty state", () => {
   const html = portalPage(user, [old], []);
   assert.match(html, /还没有设备/);
 });
+
+test("allowRemoteSendFrom checkboxes are shown only for non-receive-only peers and reflect state", () => {
+  const tablet = { id: "tablet", name: "Tablet", platform: "android-16", enabled: 1, last_seen_at: null };
+  const htmlDefault = portalPage(
+    user,
+    [phone, tablet, capsule],
+    [{ source_device_id: "phone", target_device_id: "tablet", allow_remote_send: 0 }],
+  );
+  const phoneCardDefault = card(htmlDefault, "Phone");
+  assert.match(phoneCardDefault, /name="allowRemoteSendFrom" value="tablet" >/);
+  assert.doesNotMatch(phoneCardDefault, /name="allowRemoteSendFrom" value="capsule"/);
+  const capsuleCard = card(htmlDefault, "Capsule");
+  assert.doesNotMatch(capsuleCard, /name="allowRemoteSendFrom"/);
+
+  const htmlEnabled = portalPage(
+    user,
+    [phone, tablet, capsule],
+    [{ source_device_id: "phone", target_device_id: "tablet", allow_remote_send: 1 }],
+  );
+  const phoneCardEnabled = card(htmlEnabled, "Phone");
+  assert.match(phoneCardEnabled, /name="allowRemoteSendFrom" value="tablet" checked>/);
+});
