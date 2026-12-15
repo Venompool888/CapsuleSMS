@@ -13,33 +13,41 @@ final class LauncherIconManager {
         MATERIAL_FLUID(
                 "material_fluid", ".LauncherMaterialFluid",
                 R.mipmap.ic_launcher_material_fluid,
-                "三彩流波", "默认 · Material 3 三色流体与双波浪"),
+                R.string.icon_material_fluid_title, R.string.icon_material_fluid_desc),
         PRISMATIC_RIM(
                 "prismatic_rim", ".LauncherPrismaticRim",
                 R.mipmap.ic_launcher_prismatic_rim,
-                "七彩流光", "经典 · 深宝石青与七彩边缘"),
+                R.string.icon_prismatic_rim_title, R.string.icon_prismatic_rim_desc),
         MESSAGE_CURRENT(
                 "message_current", ".LauncherMessageCurrent",
                 R.mipmap.ic_launcher_message_current,
-                "双彩流线", "青绿与珊瑚色短信流线"),
+                R.string.icon_message_current_title, R.string.icon_message_current_desc),
         LIQUID_ELLIPSIS(
                 "liquid_ellipsis", ".LauncherLiquidEllipsis",
                 R.mipmap.ic_launcher_liquid_ellipsis,
-                "液体省略号", "极简三点消息标记");
+                R.string.icon_liquid_ellipsis_title, R.string.icon_liquid_ellipsis_desc);
 
         final String key;
         final String componentSuffix;
         final int previewResource;
-        final String title;
-        final String description;
+        final int titleRes;
+        final int descriptionRes;
 
         Style(String key, String componentSuffix, int previewResource,
-                String title, String description) {
+                int titleRes, int descriptionRes) {
             this.key = key;
             this.componentSuffix = componentSuffix;
             this.previewResource = previewResource;
-            this.title = title;
-            this.description = description;
+            this.titleRes = titleRes;
+            this.descriptionRes = descriptionRes;
+        }
+
+        String title(Context context) {
+            return context.getString(titleRes);
+        }
+
+        String description(Context context) {
+            return context.getString(descriptionRes);
         }
 
         static Style fromKey(String key) {

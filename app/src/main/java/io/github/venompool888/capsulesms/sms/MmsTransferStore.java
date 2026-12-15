@@ -75,7 +75,7 @@ final class MmsTransferStore {
         static Pending fromJson(JSONObject value) {
             return new Pending(value.optString("token"), value.optString("contentLocation"),
                     value.optString("fileName"), value.optString("notificationUri", null),
-                    value.optString("sender", "未知号码"), value.optString("subject", ""),
+                    value.optString("sender", ""), value.optString("subject", ""),
                     value.optInt("subscriptionId", -1), value.optInt("attempts", 0));
         }
     }

@@ -243,7 +243,7 @@ public final class TrashStore {
         private static Entry fromJson(JSONObject value) {
             return new Entry(value.optString("trashId", UUID.randomUUID().toString()),
                     value.optLong("originalId", -1),
-                    value.optString("address", "未知号码"), value.optString("body", ""),
+                    value.optString("address", ""), value.optString("body", ""),
                     value.optLong("date", 0), value.optInt("type", 1),
                     value.optInt("read", 1), value.optInt("seen", 1),
                     value.optInt("subscriptionId", -1), value.optLong("deletedAt", 0));

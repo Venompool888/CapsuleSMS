@@ -1,7 +1,6 @@
 package io.github.venompool888.capsulesms.sms;
 
 import android.app.Notification;
-import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
@@ -15,6 +14,7 @@ import android.telephony.SubscriptionManager;
 import android.util.Log;
 
 import io.github.venompool888.capsulesms.MainActivity;
+import io.github.venompool888.capsulesms.NotificationChannels;
 import io.github.venompool888.capsulesms.R;
 import io.github.venompool888.capsulesms.sync.CloudSyncEngine;
 
@@ -42,17 +42,18 @@ public final class SmsDeliverReceiver extends BroadcastReceiver {
             String part = message.getDisplayMessageBody();
             if (part != null) body.append(part);
         }
-        final String resolvedAddress = (address == null || address.isBlank()) ? "未知号码" : address;
+        final Context appContext = context.getApplicationContext();
+        final boolean hasAddress = address != null && !address.isBlank();
+        final String resolvedAddress = hasAddress ? address : appContext.getString(R.string.unknown_number);
         final String resolvedBody = body.toString();
         final long resolvedTimestamp = timestamp > 0L ? timestamp : System.currentTimeMillis();
         final int subscriptionId = intent.getIntExtra(
                 SubscriptionManager.EXTRA_SUBSCRIPTION_INDEX,
                 SubscriptionManager.INVALID_SUBSCRIPTION_ID);
-        final Context appContext = context.getApplicationContext();
         final PendingResult pending = goAsync();
         EXECUTOR.execute(() -> {
             try {
-                if (isBlockedNumber(appContext, resolvedAddress)) {
+                if (hasAddress && isBlockedNumber(appContext, resolvedAddress)) {
                     return;
                 }
                 SmsRepository.saveIncoming(
@@ -70,7 +71,7 @@ public final class SmsDeliverReceiver extends BroadcastReceiver {
     }
 
     private static boolean isBlockedNumber(Context context, String address) {
-        if (address == null || address.isBlank() || "未知号码".equals(address)) return false;
+        if (address == null || address.isBlank()) return false;
         try {
             return BlockedNumberContract.canCurrentUserBlockNumbers(context)
                     && BlockedNumberContract.isBlocked(context, address);
@@ -108,13 +109,12 @@ public final class SmsDeliverReceiver extends BroadcastReceiver {
 
     public static void notifyIncoming(
             Context context, String address, String body, String receivingLine) {
-        String safeAddress = address == null || address.isBlank() ? "未知号码" : address;
+        String safeAddress = address == null || address.isBlank()
+                ? context.getString(R.string.unknown_number) : address;
         String safeBody = body == null ? "" : body;
-        String channelId = "incoming_sms";
         NotificationManager manager = context.getSystemService(NotificationManager.class);
         if (manager == null) return;
-        manager.createNotificationChannel(new NotificationChannel(
-                channelId, "新短信", NotificationManager.IMPORTANCE_HIGH));
+        NotificationChannels.ensureIncomingSms(context);
         int notificationId = incomingNotificationId(safeAddress);
         Intent open = new Intent(context, MainActivity.class)
                 .setAction(Intent.ACTION_SENDTO)
@@ -122,7 +122,7 @@ public final class SmsDeliverReceiver extends BroadcastReceiver {
         PendingIntent content = PendingIntent.getActivity(
                 context, notificationId, open,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        Notification.Builder notification = new Notification.Builder(context, channelId)
+        Notification.Builder notification = new Notification.Builder(context, NotificationChannels.INCOMING_SMS)
                 .setSmallIcon(R.drawable.ic_notification)
                 .setContentTitle(receivingLine == null
                         ? safeAddress : safeAddress + " · " + receivingLine)

@@ -15,6 +15,8 @@ import com.google.android.mms.pdu_alt.PduHeaders;
 import com.google.android.mms.pdu_alt.PduParser;
 import com.google.android.mms.pdu_alt.PduPersister;
 
+import io.github.venompool888.capsulesms.R;
+
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.util.UUID;
@@ -34,7 +36,8 @@ public final class MmsDeliverReceiver extends BroadcastReceiver {
             int subscriptionId = intent.getIntExtra(
                     SubscriptionManager.EXTRA_SUBSCRIPTION_INDEX,
                     SubscriptionManager.INVALID_SUBSCRIPTION_ID);
-            String sender = notification.getFrom() == null ? "未知号码"
+            String sender = notification.getFrom() == null
+                    ? context.getString(R.string.unknown_number)
                     : notification.getFrom().getString();
             String subject = notification.getSubject() == null ? ""
                     : notification.getSubject().getString();

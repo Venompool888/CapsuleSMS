@@ -18,6 +18,8 @@ import com.google.android.mms.pdu_alt.PduPart;
 import com.google.android.mms.pdu_alt.PduPersister;
 import com.google.android.mms.pdu_alt.SendReq;
 
+import io.github.venompool888.capsulesms.R;
+
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -33,7 +35,7 @@ public final class MmsSender {
             List<SmsModels.Attachment> attachments, int subscriptionId,
             long threadId, Callback callback) {
         if (recipients == null || recipients.isEmpty()) {
-            callback.onResult(false, "请填写至少一个收件人");
+            callback.onResult(false, context.getString(R.string.mms_error_no_recipient));
             return false;
         }
         try {
@@ -72,8 +74,8 @@ public final class MmsSender {
                         .append(xmlEscape(safeName)).append("\"/>");
             }
             if (total > maxBytes) {
-                callback.onResult(false, "附件超过运营商彩信上限（"
-                        + readableBytes(maxBytes) + "）");
+                callback.onResult(false, context.getString(
+                        R.string.mms_error_too_large_with_limit, readableBytes(maxBytes)));
                 return false;
             }
             smil.append("</par></body></smil>");
@@ -84,11 +86,17 @@ public final class MmsSender {
             Uri messageUri = PduPersister.getPduPersister(context).persist(
                     request, Telephony.Mms.Outbox.CONTENT_URI, true, true,
                     null, subscriptionId);
-            if (messageUri == null) throw new IllegalStateException("无法写入彩信发件箱");
+            if (messageUri == null) {
+                throw new IllegalStateException(
+                        context.getString(R.string.mms_error_outbox_failed));
+            }
             String fileName = "mms-send-" + UUID.randomUUID() + ".pdu";
             File file = new File(context.getCacheDir(), fileName);
             byte[] pdu = new PduComposer(context, request).make();
-            if (pdu == null || pdu.length == 0) throw new IllegalStateException("无法生成彩信数据");
+            if (pdu == null || pdu.length == 0) {
+                throw new IllegalStateException(
+                        context.getString(R.string.mms_error_pdu_failed));
+            }
             try (FileOutputStream output = new FileOutputStream(file)) { output.write(pdu); }
             Uri contentUri = new Uri.Builder().scheme("content")
                     .authority(context.getPackageName() + ".MmsFileProvider")
@@ -111,12 +119,13 @@ public final class MmsSender {
             manager.sendMultimediaMessage(context, contentUri, null, overrides, sent,
                     messageUri.getLastPathSegment() == null ? 0L
                             : Long.parseLong(messageUri.getLastPathSegment()));
-            callback.onResult(true, "正在发送彩信");
+            callback.onResult(true, context.getString(R.string.mms_status_sending));
             return true;
         } catch (TooLargeException error) {
             callback.onResult(false, error.getMessage());
         } catch (Exception error) {
-            callback.onResult(false, "彩信发送失败（" + safeMessage(error) + "）");
+            callback.onResult(false, context.getString(
+                    R.string.mms_error_send_failed, safeMessage(error)));
         }
         return false;
     }
@@ -158,16 +167,19 @@ public final class MmsSender {
     private static byte[] readBounded(
             Context context, SmsModels.Attachment attachment, int remaining) throws Exception {
         if (remaining <= 0 || (attachment.size() > 0 && attachment.size() > remaining)) {
-            throw new TooLargeException("附件超过运营商彩信上限");
+            throw new TooLargeException(context.getString(R.string.mms_error_too_large));
         }
         try (InputStream input = context.getContentResolver().openInputStream(attachment.uri());
              ByteArrayOutputStream output = new ByteArrayOutputStream()) {
-            if (input == null) throw new IllegalStateException("无法读取 " + attachment.name());
+            if (input == null) {
+                throw new IllegalStateException(context.getString(
+                        R.string.mms_error_read_attachment, attachment.name()));
+            }
             byte[] buffer = new byte[32 * 1024];
             int read;
             while ((read = input.read(buffer)) != -1) {
                 if (output.size() + read > remaining) {
-                    throw new TooLargeException("附件超过运营商彩信上限");
+                    throw new TooLargeException(context.getString(R.string.mms_error_too_large));
                 }
                 output.write(buffer, 0, read);
             }

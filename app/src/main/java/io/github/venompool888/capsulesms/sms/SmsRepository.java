@@ -11,6 +11,8 @@ import android.provider.Telephony;
 import android.telephony.PhoneNumberUtils;
 import android.telephony.SubscriptionManager;
 
+import io.github.venompool888.capsulesms.R;
+
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -56,12 +58,15 @@ public final class SmsRepository {
             int readIndex = cursor.getColumnIndexOrThrow("read");
             int subscriptionIndex = cursor.getColumnIndexOrThrow("sub_id");
             int typeIndex = cursor.getColumnIndexOrThrow("type");
+            String unknownNumber = context.getString(R.string.unknown_number);
+            String listSeparator = context.getString(R.string.list_separator);
             while (cursor.moveToNext()) {
-                String address = safe(cursor.getString(addressIndex), "未知号码");
+                String address = safe(cursor.getString(addressIndex), unknownNumber);
                 long id = cursor.getLong(idIndex);
                 long threadId = stableThreadId(cursor.getLong(threadIndex), id, false);
                 ConversationAccumulator value = result.computeIfAbsent(
-                        threadId, ignored -> new ConversationAccumulator(threadId));
+                        threadId, ignored -> new ConversationAccumulator(
+                                threadId, unknownNumber, listSeparator));
                 value.unread += cursor.getInt(readIndex) == 0 ? 1 : 0;
                 value.offer(address, List.of(address), safe(cursor.getString(bodyIndex), ""),
                         cursor.getLong(dateIndex), cursor.getInt(subscriptionIndex), id,
@@ -75,19 +80,24 @@ public final class SmsRepository {
                 "_id", "thread_id", "date", "date_sent", "read", "sub_id", "msg_box", "sub"
         };
         try (Cursor cursor = resolver.query(mmsUri, mmsProjection, null, null, "date DESC")) {
+            String unknownNumber = context.getString(R.string.unknown_number);
+            String listSeparator = context.getString(R.string.list_separator);
+            String mmsPlaceholder = context.getString(R.string.mms_preview_placeholder);
             if (cursor != null) while (cursor.moveToNext()) {
                 long id = cursor.getLong(0);
                 long threadId = stableThreadId(cursor.getLong(1), id, true);
                 long date = mmsDateMillis(cursor.getLong(2), cursor.getLong(3));
                 ConversationAccumulator value = result.computeIfAbsent(
-                        threadId, ignored -> new ConversationAccumulator(threadId));
+                        threadId, ignored -> new ConversationAccumulator(
+                                threadId, unknownNumber, listSeparator));
                 value.unread += cursor.getInt(4) == 0 ? 1 : 0;
                 List<String> recipients = value.recipients.isEmpty() || date >= value.date
                         ? mmsRecipients(id, cursor.getInt(5), cursor.getInt(6))
                         : value.recipients;
-                String address = recipients.isEmpty() ? "未知号码" : String.join("、", recipients);
+                String address = recipients.isEmpty()
+                        ? unknownNumber : String.join(listSeparator, recipients);
                 String subject = safe(cursor.getString(7), "");
-                value.offer(address, recipients, subject.isBlank() ? "[彩信]" : subject,
+                value.offer(address, recipients, subject.isBlank() ? mmsPlaceholder : subject,
                         date, cursor.getInt(5), -id, cursor.getInt(6), true, null);
             }
         }
@@ -164,9 +174,10 @@ public final class SmsRepository {
     private SmsModels.Message readMmsMessage(long threadId, String address, MmsPageRow row) {
         List<SmsModels.Attachment> attachments = new ArrayList<>();
         String partText = mmsBodyAndAttachments(row.id(), attachments);
-        String body = joinMmsText(row.subject(), partText, attachments);
+        String body = joinMmsText(context, row.subject(), partText, attachments);
         List<String> recipients = mmsRecipients(row.id(), row.subscriptionId(), row.box());
-        String sender = recipients.isEmpty() ? address : String.join("、", recipients);
+        String sender = recipients.isEmpty()
+                ? address : String.join(context.getString(R.string.list_separator), recipients);
         return new SmsModels.Message(-row.id(), row.id(), threadId, sender, body, row.date(),
                 row.box(), SmsModels.Message.Transport.MMS, mmsDelivery(row.box(), row.status()),
                 attachments, null);
@@ -277,7 +288,7 @@ public final class SmsRepository {
                     new String[]{Long.toString(id)}, null)) {
                 if (cursor == null || !cursor.moveToFirst()) continue;
                 staged.add(new TrashStore.Entry(
-                        cursor.getLong(0), safe(cursor.getString(1), "未知号码"),
+                        cursor.getLong(0), safe(cursor.getString(1), context.getString(R.string.unknown_number)),
                         safe(cursor.getString(2), ""), cursor.getLong(3), cursor.getInt(4),
                         cursor.getInt(5), cursor.getInt(6), cursor.getInt(7),
                         deletedAt));
@@ -323,7 +334,7 @@ public final class SmsRepository {
             long deletedAt = System.currentTimeMillis();
             while (cursor.moveToNext()) {
                 entries.add(new TrashStore.Entry(
-                        cursor.getLong(0), safe(cursor.getString(1), "未知号码"),
+                        cursor.getLong(0), safe(cursor.getString(1), context.getString(R.string.unknown_number)),
                         safe(cursor.getString(2), ""), cursor.getLong(3), cursor.getInt(4),
                         cursor.getInt(5), cursor.getInt(6), cursor.getInt(7), deletedAt));
             }
@@ -348,7 +359,7 @@ public final class SmsRepository {
                 long deletedAt = System.currentTimeMillis();
                 while (cursor.moveToNext()) {
                     entries.add(new TrashStore.Entry(
-                            cursor.getLong(0), safe(cursor.getString(1), "未知号码"),
+                            cursor.getLong(0), safe(cursor.getString(1), context.getString(R.string.unknown_number)),
                             safe(cursor.getString(2), ""), cursor.getLong(3), cursor.getInt(4),
                             cursor.getInt(5), cursor.getInt(6), cursor.getInt(7), deletedAt));
                 }
@@ -526,7 +537,8 @@ public final class SmsRepository {
                     }
                     continue;
                 }
-                String name = safe(cursor.getString(3), safe(cursor.getString(2), "附件"));
+                String name = safe(cursor.getString(3),
+                        safe(cursor.getString(2), context.getString(R.string.mms_attachment_default_name)));
                 attachments.add(new SmsModels.Attachment(partUri, mime, name, partSize(partUri)));
             }
         }
@@ -550,7 +562,7 @@ public final class SmsRepository {
     }
 
     private static String joinMmsText(
-            String subject, String body, List<SmsModels.Attachment> attachments) {
+            Context context, String subject, String body, List<SmsModels.Attachment> attachments) {
         StringBuilder value = new StringBuilder();
         if (!subject.isBlank()) value.append(subject);
         if (!body.isBlank()) {
@@ -558,9 +570,11 @@ public final class SmsRepository {
             if (!body.equals(subject)) value.append(body);
         }
         if (value.length() == 0 && !attachments.isEmpty()) {
-            value.append(attachments.size()).append(" 个附件");
+            int count = attachments.size();
+            value.append(context.getResources().getQuantityString(
+                    R.plurals.mms_attachment_count, count, count));
         }
-        return value.length() == 0 ? "彩信" : value.toString();
+        return value.length() == 0 ? context.getString(R.string.mms_label) : value.toString();
     }
 
     private static SmsModels.Message.Delivery mmsDelivery(int box, int status) {
@@ -572,8 +586,9 @@ public final class SmsRepository {
 
     private static final class ConversationAccumulator {
         final long threadId;
+        final String listSeparator;
         List<String> recipients = List.of();
-        String address = "未知号码";
+        String address;
         String preview = "";
         long date = Long.MIN_VALUE;
         int unread;
@@ -583,7 +598,11 @@ public final class SmsRepository {
         boolean latestIsMms;
         CloudMessageOriginStore.Origin origin;
 
-        ConversationAccumulator(long threadId) { this.threadId = threadId; }
+        ConversationAccumulator(long threadId, String unknownNumber, String listSeparator) {
+            this.threadId = threadId;
+            this.address = unknownNumber;
+            this.listSeparator = listSeparator;
+        }
 
         void offer(String address, List<String> recipients, String preview, long date,
                 int subscriptionId, long messageId, int type, boolean isMms,
@@ -605,7 +624,7 @@ public final class SmsRepository {
 
         SmsModels.Conversation build() {
             List<String> values = recipients.isEmpty() ? List.of(address) : recipients;
-            String label = values.size() > 1 ? String.join("、", values) : address;
+            String label = values.size() > 1 ? String.join(listSeparator, values) : address;
             return new SmsModels.Conversation(threadId, label, values, preview, date, unread,
                     subscriptionId, latestMessageId, latestMessageType, latestIsMms, origin);
         }

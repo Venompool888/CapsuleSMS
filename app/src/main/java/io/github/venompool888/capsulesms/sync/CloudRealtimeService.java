@@ -2,7 +2,6 @@ package io.github.venompool888.capsulesms.sync;
 
 import android.app.ForegroundServiceStartNotAllowedException;
 import android.app.Notification;
-import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
@@ -12,6 +11,7 @@ import android.os.IBinder;
 import android.util.Log;
 
 import io.github.venompool888.capsulesms.MainActivity;
+import io.github.venompool888.capsulesms.NotificationChannels;
 import io.github.venompool888.capsulesms.R;
 
 import java.util.concurrent.ExecutorService;
@@ -20,8 +20,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 /** Maintains an authenticated long-poll so self-hosted servers can wake this device in seconds. */
 public final class CloudRealtimeService extends Service {
-    private static final String CHANNEL_ID = "cloud_sync_connection";
-    private static final String ALERT_CHANNEL_ID = "cloud_sync_alerts";
     private static final int NOTIFICATION_ID = 0xCA553;
     private static final int AUTH_REVOKED_NOTIFICATION_ID = 0x30000001;
     private static final int WAIT_SECONDS = 25;
@@ -32,9 +30,9 @@ public final class CloudRealtimeService extends Service {
 
     @Override public void onCreate() {
         super.onCreate();
-        createChannel();
+        NotificationChannels.ensureCloudSyncConnection(this);
         try {
-            startForeground(NOTIFICATION_ID, notification("云同步已连接"));
+            startForeground(NOTIFICATION_ID, notification(getString(R.string.cloud_service_connected)));
             foregroundStarted = true;
         } catch (ForegroundServiceStartNotAllowedException error) {
             Log.w("CapsuleCloudSync", "Foreground service start disallowed by system", error);
@@ -66,7 +64,7 @@ public final class CloudRealtimeService extends Service {
                     CloudSyncEngine.flushOutbox(this);
                     CloudSyncEngine.pull(this);
                     retryMs = 1_000L;
-                    updateNotification("云同步已连接");
+                    updateNotification(getString(R.string.cloud_service_connected));
                     if (CloudSyncApi.waitForMessages(config, WAIT_SECONDS)) {
                         CloudSyncEngine.pull(this);
                     }
@@ -76,11 +74,11 @@ public final class CloudRealtimeService extends Service {
                         stopSelf();
                         return;
                     }
-                    updateNotification("云同步重连中");
+                    updateNotification(getString(R.string.cloud_service_reconnecting));
                     if (!sleep(retryMs)) return;
                     retryMs = Math.min(15_000L, retryMs * 2L);
                 } catch (Exception error) {
-                    updateNotification("云同步重连中");
+                    updateNotification(getString(R.string.cloud_service_reconnecting));
                     if (!sleep(retryMs)) return;
                     retryMs = Math.min(15_000L, retryMs * 2L);
                 }
@@ -91,7 +89,7 @@ public final class CloudRealtimeService extends Service {
     }
 
     static void handleAuthRevoked(Context context, CloudSyncApi.ApiException error) {
-        String message = "设备授权已被服务器撤销或停用（HTTP " + error.status + "），请重新连接";
+        String message = context.getString(R.string.cloud_auth_revoked_message, error.status);
         new CloudSyncConfig(context).markAuthRevoked(message);
         CloudSyncScheduler.cancel(context);
         postAuthRevokedNotification(context, message);
@@ -101,17 +99,14 @@ public final class CloudRealtimeService extends Service {
         try {
             NotificationManager manager = context.getSystemService(NotificationManager.class);
             if (manager == null) return;
-            NotificationChannel channel = new NotificationChannel(
-                    ALERT_CHANNEL_ID, "云同步安全提醒", NotificationManager.IMPORTANCE_HIGH);
-            channel.setDescription("云同步授权失效或安全状态变更提醒");
-            manager.createNotificationChannel(channel);
+            NotificationChannels.ensureCloudSyncAlerts(context);
             Intent open = new Intent(context, CloudSyncActivity.class);
             PendingIntent content = PendingIntent.getActivity(
                     context, AUTH_REVOKED_NOTIFICATION_ID, open,
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-            Notification alert = new Notification.Builder(context, ALERT_CHANNEL_ID)
+            Notification alert = new Notification.Builder(context, NotificationChannels.CLOUD_SYNC_ALERTS)
                     .setSmallIcon(R.drawable.ic_notification)
-                    .setContentTitle("云同步已暂停")
+                    .setContentTitle(context.getString(R.string.cloud_auth_revoked_title))
                     .setContentText(message)
                     .setStyle(new Notification.BigTextStyle().bigText(message))
                     .setContentIntent(content)
@@ -133,23 +128,13 @@ public final class CloudRealtimeService extends Service {
         }
     }
 
-    private void createChannel() {
-        NotificationManager manager = getSystemService(NotificationManager.class);
-        if (manager == null) return;
-        NotificationChannel channel = new NotificationChannel(
-                CHANNEL_ID, "云同步连接", NotificationManager.IMPORTANCE_MIN);
-        channel.setDescription("保持设备间短信秒级同步");
-        channel.setShowBadge(false);
-        manager.createNotificationChannel(channel);
-    }
-
     private Notification notification(String status) {
         Intent open = new Intent(this, MainActivity.class);
         PendingIntent content = PendingIntent.getActivity(
                 this, 0, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        return new Notification.Builder(this, CHANNEL_ID)
+        return new Notification.Builder(this, NotificationChannels.CLOUD_SYNC_CONNECTION)
                 .setSmallIcon(R.drawable.ic_notification)
-                .setContentTitle("胶囊短信")
+                .setContentTitle(getString(R.string.app_name))
                 .setContentText(status)
                 .setContentIntent(content)
                 .setCategory(Notification.CATEGORY_SERVICE)

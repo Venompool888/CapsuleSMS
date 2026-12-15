@@ -56,7 +56,7 @@ public final class CloudSyncApiTest {
         CloudSyncApi.RejectedEnvelopeException error = assertThrows(
                 CloudSyncApi.RejectedEnvelopeException.class,
                 () -> CloudSyncApi.checkEnvelopeSize(envelope("A".repeat(CIPHERTEXT_LENGTH_AT_LIMIT + 1))));
-        assertEquals("加密信封超过 64 KiB（65537 字节）", error.getMessage());
+        assertEquals("Encrypted envelope exceeds 64 KiB (65537 bytes)", error.getMessage());
     }
 
     @Test public void measuresUtf8BytesIncludingJsonOverhead() {

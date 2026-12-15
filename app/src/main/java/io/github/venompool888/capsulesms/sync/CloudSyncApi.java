@@ -1,8 +1,10 @@
 package io.github.venompool888.capsulesms.sync;
 
+import android.content.Context;
 import android.security.NetworkSecurityPolicy;
 
 import io.github.venompool888.capsulesms.BuildConfig;
+import io.github.venompool888.capsulesms.R;
 
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -27,6 +29,10 @@ final class CloudSyncApi {
     }
 
     static String normalizeServer(String raw) {
+        return normalizeServer((Context) null, raw);
+    }
+
+    static String normalizeServer(Context context, String raw) {
         String value = raw == null ? "" : raw.trim();
         while (value.endsWith("/")) value = value.substring(0, value.length() - 1);
         try {
@@ -42,10 +48,13 @@ final class CloudSyncApi {
             return value;
         } catch (InsecureServerException error) {
             // Checked before connecting: the server's own 426 would come after the code was sent.
-            throw new IllegalArgumentException(
-                    "未加密的 HTTP 只能用于本机或私有网络（如 Tailscale IP）。公网服务器请使用 HTTPS 地址。");
+            throw new IllegalArgumentException(str(
+                    context, R.string.cloud_error_http_public_rejected,
+                    "Unencrypted HTTP is only allowed on local or private networks (e.g. Tailscale IP). Use HTTPS for public servers."));
         } catch (RuntimeException error) {
-            throw new IllegalArgumentException("服务器地址必须是完整的 HTTP(S) 地址");
+            throw new IllegalArgumentException(str(
+                    context, R.string.cloud_error_invalid_server_url,
+                    "Server URL must be a complete HTTP(S) address"));
         }
     }
 
@@ -54,20 +63,26 @@ final class CloudSyncApi {
      * (derived from network_security_config.xml in runtime builds).
      */
     static String normalizeServer(String raw, Predicate<String> cleartextHostPolicy) {
-        String normalized = normalizeServer(raw);
+        return normalizeServer(null, raw, cleartextHostPolicy);
+    }
+
+    static String normalizeServer(
+            Context context, String raw, Predicate<String> cleartextHostPolicy) {
+        String normalized = normalizeServer(context, raw);
         URI uri = URI.create(normalized);
         if ("http".equalsIgnoreCase(uri.getScheme())) {
             String host = uri.getHost();
             if (cleartextHostPolicy == null || host == null || !cleartextHostPolicy.test(host)) {
-                throw new IllegalArgumentException(
-                        "当前构建仅允许使用 HTTPS 连接（调试环境仅放行本机 127.0.0.1/localhost）。请改用 HTTPS 地址。");
+                throw new IllegalArgumentException(str(
+                        context, R.string.cloud_error_cleartext_disallowed,
+                        "This build only permits HTTPS connections (debug builds allow local 127.0.0.1/localhost). Please use HTTPS."));
             }
         }
         return normalized;
     }
 
-    static String normalizeServerForRuntime(String raw) {
-        return normalizeServer(raw, CloudSyncApi::isCleartextPermittedByPlatform);
+    static String normalizeServerForRuntime(Context context, String raw) {
+        return normalizeServer(context, raw, CloudSyncApi::isCleartextPermittedByPlatform);
     }
 
     private static boolean isCleartextPermittedByPlatform(String host) {
@@ -121,57 +136,67 @@ final class CloudSyncApi {
         return octets;
     }
 
-    static JSONObject connect(String server, JSONObject body) throws Exception {
-        return request(server, "", "POST", "/api/v1/connect", body);
+    static JSONObject connect(Context context, String server, JSONObject body) throws Exception {
+        return request(context, server, "", "POST", "/api/v1/connect", body);
     }
 
     static JSONObject get(CloudSyncConfig config, String path) throws Exception {
-        return request(config.server(), config.token(), "GET", path, null);
+        return request(config.context(), config.server(), config.token(), "GET", path, null);
     }
 
     static JSONObject post(CloudSyncConfig config, String path, JSONObject body) throws Exception {
-        return request(config.server(), config.token(), "POST", path, body);
+        return request(config.context(), config.server(), config.token(), "POST", path, body);
     }
 
     static JSONObject postMessage(CloudSyncConfig config, JSONObject body) throws Exception {
-        checkEnvelopeSize(body.getJSONObject("envelope").toString());
+        checkEnvelopeSize(config.context(), body.getJSONObject("envelope").toString());
         try {
             return post(config, "/api/v1/messages", body);
         } catch (ApiException error) {
             if (!error.isInvalidEnvelope()) throw error;
-            throw new RejectedEnvelopeException("服务器拒绝了加密信封（为空或超过 64 KiB）", error);
+            throw new RejectedEnvelopeException(str(
+                    config.context(), R.string.cloud_error_envelope_rejected,
+                    "Server rejected encrypted envelope (empty or exceeds 64 KiB)"), error);
         }
     }
 
     static void checkEnvelopeSize(String serializedEnvelope) throws RejectedEnvelopeException {
+        checkEnvelopeSize(null, serializedEnvelope);
+    }
+
+    static void checkEnvelopeSize(Context context, String serializedEnvelope)
+            throws RejectedEnvelopeException {
         // The server measures its reserialized JSON, where Base64 slashes are not escaped.
         int bytes = serializedEnvelope.replace("\\/", "/").getBytes(StandardCharsets.UTF_8).length;
         if (bytes > MAX_ENVELOPE_BYTES) {
-            throw new RejectedEnvelopeException("加密信封超过 64 KiB（" + bytes + " 字节）", null);
+            throw new RejectedEnvelopeException(str(
+                    context, R.string.cloud_error_envelope_too_large,
+                    "Encrypted envelope exceeds 64 KiB (%1$d bytes)", bytes), null);
         }
     }
 
     static JSONObject put(CloudSyncConfig config, String path, JSONObject body) throws Exception {
-        return request(config.server(), config.token(), "PUT", path, body);
+        return request(config.context(), config.server(), config.token(), "PUT", path, body);
     }
 
     static boolean waitForMessages(CloudSyncConfig config, int timeoutSeconds) throws Exception {
         JSONObject response = request(
-                config.server(), config.token(), "GET",
+                config.context(), config.server(), config.token(), "GET",
                 "/api/v1/messages/wait?timeout=" + timeoutSeconds, null,
                 (timeoutSeconds + 10) * 1_000);
         return response.optBoolean("available", false);
     }
 
     private static JSONObject request(
-            String server, String token, String method, String path, JSONObject body) throws Exception {
-        return request(server, token, method, path, body, 20_000);
+            Context context, String server, String token, String method, String path, JSONObject body)
+            throws Exception {
+        return request(context, server, token, method, path, body, 20_000);
     }
 
     private static JSONObject request(
-            String server, String token, String method, String path, JSONObject body,
+            Context context, String server, String token, String method, String path, JSONObject body,
             int readTimeoutMs) throws Exception {
-        String validatedServer = normalizeServerForRuntime(server);
+        String validatedServer = normalizeServerForRuntime(context, server);
         HttpURLConnection connection = (HttpURLConnection) new URL(validatedServer + path).openConnection();
         try {
             connection.setInstanceFollowRedirects(false);
@@ -194,11 +219,12 @@ final class CloudSyncApi {
             }
             int status = connection.getResponseCode();
             if (status >= 300 && status < 400) {
-                throw new ApiException(status, "redirect_rejected",
-                        "服务器返回了重定向（" + status + "），出于安全考虑已拒绝");
+                throw new ApiException(status, "redirect_rejected", str(
+                        context, R.string.cloud_error_redirect_rejected,
+                        "Server returned a redirect (%1$d), rejected for security", status));
             }
             InputStream stream = status >= 400 ? connection.getErrorStream() : connection.getInputStream();
-            String response = readBounded(stream, MAX_RESPONSE_BYTES);
+            String response = readBounded(context, stream, MAX_RESPONSE_BYTES);
             boolean ok = status >= 200 && status < 300;
             JSONObject json;
             try {
@@ -209,7 +235,10 @@ final class CloudSyncApi {
                 json = new JSONObject();
             }
             if (!ok) {
-                String message = json.optString("message", "服务器返回 " + status);
+                String fallbackMessage = str(
+                        context, R.string.cloud_error_http_status,
+                        "Server returned %1$d", status);
+                String message = json.optString("message", fallbackMessage);
                 throw new ApiException(status, json.optString("error"), message);
             }
             return json;
@@ -219,6 +248,10 @@ final class CloudSyncApi {
     }
 
     static String readBounded(InputStream stream, int maxBytes) throws IOException {
+        return readBounded(null, stream, maxBytes);
+    }
+
+    static String readBounded(Context context, InputStream stream, int maxBytes) throws IOException {
         if (stream == null) return "";
         try (InputStream in = stream; ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             byte[] buffer = new byte[8192];
@@ -227,12 +260,21 @@ final class CloudSyncApi {
             while ((read = in.read(buffer)) != -1) {
                 total += read;
                 if (total > maxBytes) {
-                    throw new IOException("服务器响应过大（超过 " + maxBytes + " 字节）");
+                    throw new IOException(str(
+                            context, R.string.cloud_error_response_too_large,
+                            "Server response too large (exceeds %1$d bytes)", maxBytes));
                 }
                 out.write(buffer, 0, read);
             }
             return out.toString(StandardCharsets.UTF_8);
         }
+    }
+
+    private static String str(Context context, int resId, String fallback, Object... args) {
+        if (context != null) {
+            return args.length == 0 ? context.getString(resId) : context.getString(resId, args);
+        }
+        return args.length == 0 ? fallback : String.format(java.util.Locale.ROOT, fallback, args);
     }
 
     static final class ApiException extends Exception {

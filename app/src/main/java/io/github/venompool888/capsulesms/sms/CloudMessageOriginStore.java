@@ -3,6 +3,8 @@ package io.github.venompool888.capsulesms.sms;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import io.github.venompool888.capsulesms.R;
+
 import org.json.JSONObject;
 
 import java.util.ArrayList;
@@ -42,7 +44,13 @@ public final class CloudMessageOriginStore {
         }
 
         public String displayLabel() {
-            String device = deviceName == null ? "远端设备" : deviceName;
+            return displayLabel(null);
+        }
+
+        public String displayLabel(Context context) {
+            String fallback = context != null
+                    ? context.getString(R.string.remote_device_fallback) : "Remote device";
+            String device = deviceName == null ? fallback : deviceName;
             String line = lineLabel();
             return line == null ? device : device + " · " + line;
         }

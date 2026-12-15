@@ -2,7 +2,6 @@ package io.github.venompool888.capsulesms.sms;
 
 import android.app.Activity;
 import android.app.Notification;
-import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
@@ -19,6 +18,9 @@ import com.google.android.mms.pdu_alt.PduBody;
 import com.google.android.mms.pdu_alt.PduParser;
 import com.google.android.mms.pdu_alt.PduPart;
 import com.google.android.mms.pdu_alt.PduPersister;
+
+import io.github.venompool888.capsulesms.NotificationChannels;
+import io.github.venompool888.capsulesms.R;
 
 import java.io.File;
 import java.nio.charset.StandardCharsets;
@@ -52,12 +54,16 @@ public final class MmsDownloadReceiver extends BroadcastReceiver {
             byte[] data = Files.readAllBytes(file.toPath());
             GenericPdu pdu = new PduParser(data).parse();
             if (!(pdu instanceof MultimediaMessagePdu)) {
-                throw new IllegalStateException("下载内容不是有效彩信");
+                throw new IllegalStateException(
+                        context.getString(R.string.mms_download_invalid_pdu));
             }
             Uri saved = PduPersister.getPduPersister(context).persist(
                     pdu, Telephony.Mms.Inbox.CONTENT_URI, true, true,
                     null, pending.subscriptionId);
-            if (saved == null) throw new IllegalStateException("彩信无法写入系统收件箱");
+            if (saved == null) {
+                throw new IllegalStateException(
+                        context.getString(R.string.mms_download_inbox_failed));
+            }
             ContentValues unread = new ContentValues();
             unread.put("read", 0);
             unread.put("seen", 0);
@@ -65,7 +71,7 @@ public final class MmsDownloadReceiver extends BroadcastReceiver {
             if (pending.notificationUri != null && !pending.notificationUri.isBlank()) {
                 context.getContentResolver().delete(Uri.parse(pending.notificationUri), null, null);
             }
-            String preview = preview((MultimediaMessagePdu) pdu, pending.subject);
+            String preview = preview(context, (MultimediaMessagePdu) pdu, pending.subject);
             SmsDeliverReceiver.notifyIncoming(context, pending.sender, preview);
             context.getContentResolver().notifyChange(Telephony.Mms.CONTENT_URI, null);
             store.remove(token);
@@ -77,7 +83,7 @@ public final class MmsDownloadReceiver extends BroadcastReceiver {
         }
     }
 
-    private static String preview(MultimediaMessagePdu pdu, String subject) {
+    private static String preview(Context context, MultimediaMessagePdu pdu, String subject) {
         StringBuilder text = new StringBuilder();
         if (subject != null && !subject.isBlank()) text.append(subject);
         PduBody body = pdu.getBody();
@@ -97,40 +103,52 @@ public final class MmsDownloadReceiver extends BroadcastReceiver {
         }
         if (attachmentCount > 0) {
             if (text.length() > 0) text.append(" · ");
-            text.append(attachmentCount).append(" 个附件");
+            text.append(context.getResources().getQuantityString(
+                    R.plurals.mms_attachment_count, attachmentCount, attachmentCount));
         }
-        return text.length() == 0 ? "收到一条彩信" : text.toString();
+        return text.length() == 0 ? context.getString(R.string.mms_received_fallback) : text.toString();
     }
 
     private static void showFailure(Context context, MmsTransferStore.Pending pending, int code) {
-        String channelId = "mms_transfer";
         NotificationManager manager = context.getSystemService(NotificationManager.class);
-        manager.createNotificationChannel(new NotificationChannel(
-                channelId, "彩信收发", NotificationManager.IMPORTANCE_DEFAULT));
+        if (manager == null) return;
+        NotificationChannels.ensureMmsTransfer(context);
         Intent retry = new Intent(context, MmsDownloadReceiver.class)
                 .setAction(ACTION_RETRY)
                 .setData(Uri.parse("capsulesms://mms-retry/" + pending.token))
                 .putExtra(EXTRA_TOKEN, pending.token);
         PendingIntent retryIntent = PendingIntent.getBroadcast(context, pending.token.hashCode(), retry,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        Notification notification = new Notification.Builder(context, channelId)
-                .setSmallIcon(io.github.venompool888.capsulesms.R.drawable.ic_notification)
-                .setContentTitle("彩信下载失败")
-                .setContentText(errorLabel(code))
+        Notification notification = new Notification.Builder(context, NotificationChannels.MMS_TRANSFER)
+                .setSmallIcon(R.drawable.ic_notification)
+                .setContentTitle(context.getString(R.string.mms_download_failed_title))
+                .setContentText(errorLabel(context, code))
                 .addAction(new Notification.Action.Builder(
-                        android.R.drawable.ic_popup_sync, "重试", retryIntent).build())
+                        android.R.drawable.ic_popup_sync,
+                        context.getString(R.string.action_retry),
+                        retryIntent).build())
                 .setAutoCancel(true)
                 .build();
         manager.notify(transferNotificationId(pending.token), notification);
     }
 
-    private static String errorLabel(int code) {
-        if (code == SmsManager.MMS_ERROR_NO_DATA_NETWORK) return "没有可用的移动数据网络";
-        if (code == SmsManager.MMS_ERROR_INVALID_APN) return "运营商 MMS APN 配置无效";
-        if (code == SmsManager.MMS_ERROR_MMS_DISABLED_BY_CARRIER) return "运营商已停用 MMS";
-        if (code == SmsManager.MMS_ERROR_DATA_DISABLED) return "移动数据已关闭";
-        if (code == SmsManager.MMS_ERROR_RETRY) return "网络暂时不可用，请重试";
-        return "下载失败（" + code + "）";
+    private static String errorLabel(Context context, int code) {
+        if (code == SmsManager.MMS_ERROR_NO_DATA_NETWORK) {
+            return context.getString(R.string.mms_error_no_data_network);
+        }
+        if (code == SmsManager.MMS_ERROR_INVALID_APN) {
+            return context.getString(R.string.mms_error_invalid_apn);
+        }
+        if (code == SmsManager.MMS_ERROR_MMS_DISABLED_BY_CARRIER) {
+            return context.getString(R.string.mms_error_disabled_by_carrier);
+        }
+        if (code == SmsManager.MMS_ERROR_DATA_DISABLED) {
+            return context.getString(R.string.mms_error_data_disabled);
+        }
+        if (code == SmsManager.MMS_ERROR_RETRY) {
+            return context.getString(R.string.mms_error_retry);
+        }
+        return context.getString(R.string.mms_error_download_code, code);
     }
 
     static void cancelTransferNotification(Context context, String token) {

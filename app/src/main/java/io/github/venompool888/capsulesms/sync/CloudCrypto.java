@@ -1,8 +1,11 @@
 package io.github.venompool888.capsulesms.sync;
 
+import android.content.Context;
 import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyProperties;
 import android.util.Base64;
+
+import io.github.venompool888.capsulesms.R;
 
 import org.json.JSONObject;
 
@@ -53,7 +56,8 @@ final class CloudCrypto {
     }
 
     static JSONObject encrypt(
-            String eventId, JSONObject payload, List<CloudSyncEngine.Device> targets) throws Exception {
+            Context context, String eventId, JSONObject payload,
+            List<CloudSyncEngine.Device> targets) throws Exception {
         KeyGenerator generator = KeyGenerator.getInstance("AES");
         generator.init(256);
         SecretKey contentKey = generator.generateKey();
@@ -67,9 +71,12 @@ final class CloudCrypto {
         PrivateKey ownPrivate = keyPair().getPrivate();
         for (CloudSyncEngine.Device target : targets) {
             if (target.publicKey == null || target.publicKey.isBlank()) {
-                throw new IllegalStateException("设备“" + target.name + "”没有加密公钥，请重新连接该设备");
+                throw new IllegalStateException(str(
+                        context, R.string.cloud_error_crypto_missing_key,
+                        "Device \"%1$s\" has no encryption public key; please reconnect it",
+                        target.name));
             }
-            byte[] shared = agree(ownPrivate, decodePublicKey(target.publicKey));
+            byte[] shared = agree(context, ownPrivate, decodePublicKey(target.publicKey));
             SecretKey wrappingKey;
             try {
                 wrappingKey = wrappingKey(shared, eventId, target.id);
@@ -86,7 +93,9 @@ final class CloudCrypto {
                     .put("ciphertext", encode(wrapped)));
         }
         if (wrappedKeys.length() != targets.size()) {
-            throw new IllegalStateException("无法为所有目标设备生成加密信封");
+            throw new IllegalStateException(str(
+                    context, R.string.cloud_error_crypto_wrap_failed,
+                    "Could not wrap encryption envelope for all target devices"));
         }
         return new JSONObject()
                 .put("version", 1)
@@ -106,11 +115,11 @@ final class CloudCrypto {
         private PrivateKey ownPrivate;
         private final Map<String, byte[]> sharedBySenderKey = new HashMap<>();
 
-        byte[] sharedSecret(String senderKey) throws Exception {
+        byte[] sharedSecret(Context context, String senderKey) throws Exception {
             byte[] cached = sharedBySenderKey.get(senderKey);
             if (cached != null) return cached;
             if (ownPrivate == null) ownPrivate = keyPair().getPrivate();
-            byte[] shared = agree(ownPrivate, decodePublicKey(senderKey));
+            byte[] shared = agree(context, ownPrivate, decodePublicKey(senderKey));
             sharedBySenderKey.put(senderKey, shared);
             return shared;
         }
@@ -124,25 +133,33 @@ final class CloudCrypto {
     }
 
     static JSONObject decrypt(
-            Session session, String eventId, String currentDeviceId, String registeredSourceKey,
-            JSONObject envelope) throws Exception {
+            Context context, Session session, String eventId, String currentDeviceId,
+            String registeredSourceKey, JSONObject envelope) throws Exception {
         if (envelope.optInt("version") != 1
                 || !"ECDH-P256+A256GCM".equals(envelope.optString("algorithm"))) {
-            throw new InvalidEnvelopeException("不支持的加密信封");
+            throw new InvalidEnvelopeException(str(
+                    context, R.string.cloud_error_crypto_unsupported_envelope,
+                    "Unsupported encryption envelope"));
         }
         String senderKey = envelope.getString("senderPublicKey");
         if (!constantTimeEquals(senderKey, registeredSourceKey)) {
-            throw new InvalidEnvelopeException("发送设备公钥与服务器记录不一致");
+            throw new InvalidEnvelopeException(str(
+                    context, R.string.cloud_error_crypto_key_mismatch,
+                    "Sender public key does not match server record"));
         }
         JSONObject wrapped = envelope.getJSONObject("wrappedKeys").getJSONObject(currentDeviceId);
         try {
             SecretKey wrappingKey = wrappingKey(
-                    session.sharedSecret(senderKey), eventId, currentDeviceId);
+                    session.sharedSecret(context, senderKey), eventId, currentDeviceId);
             byte[] contentKeyBytes = aesGcm(
                     Cipher.DECRYPT_MODE, wrappingKey, decode(wrapped.getString("iv")),
                     (eventId + "\n" + currentDeviceId).getBytes(StandardCharsets.UTF_8),
                     decode(wrapped.getString("ciphertext")));
-            if (contentKeyBytes.length != 32) throw new InvalidEnvelopeException("内容密钥长度无效");
+            if (contentKeyBytes.length != 32) {
+                throw new InvalidEnvelopeException(str(
+                        context, R.string.cloud_error_crypto_invalid_cek,
+                        "Invalid content key length"));
+            }
             SecretKey contentKey = new SecretKeySpec(contentKeyBytes, "AES");
             byte[] plaintext = aesGcm(
                     Cipher.DECRYPT_MODE, contentKey, decode(envelope.getString("payloadIv")),
@@ -151,7 +168,9 @@ final class CloudCrypto {
             return new JSONObject(new String(plaintext, StandardCharsets.UTF_8));
         } catch (InvalidKeySpecException | InvalidAlgorithmParameterException
                  | BadPaddingException | IllegalBlockSizeException | IllegalArgumentException error) {
-            throw new InvalidEnvelopeException("无法解密加密信封", error);
+            throw new InvalidEnvelopeException(str(
+                    context, R.string.cloud_error_crypto_decrypt_failed,
+                    "Could not decrypt encryption envelope"), error);
         }
     }
 
@@ -165,15 +184,25 @@ final class CloudCrypto {
         }
     }
 
-    private static byte[] agree(PrivateKey ownPrivate, PublicKey otherPublic) throws Exception {
+    private static byte[] agree(
+            Context context, PrivateKey ownPrivate, PublicKey otherPublic) throws Exception {
         KeyAgreement agreement = KeyAgreement.getInstance("ECDH");
         agreement.init(ownPrivate);
         try {
             agreement.doPhase(otherPublic, true);
         } catch (InvalidKeyException error) {
-            throw new InvalidKeySpecException("设备公钥无法用于密钥协商", error);
+            throw new InvalidKeySpecException(str(
+                    context, R.string.cloud_error_crypto_key_agreement,
+                    "Device public key cannot be used for key agreement"), error);
         }
         return agreement.generateSecret();
+    }
+
+    private static String str(Context context, int resId, String fallback, Object... args) {
+        if (context != null) {
+            return args.length == 0 ? context.getString(resId) : context.getString(resId, args);
+        }
+        return args.length == 0 ? fallback : String.format(java.util.Locale.ROOT, fallback, args);
     }
 
     /** Per-event wrapping key; the protocol's derivation, unchanged. */

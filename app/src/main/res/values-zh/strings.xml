@@ -1,0 +1,407 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- App & Common -->
+    <string name="app_name">胶囊短信</string>
+    <string name="list_separator">、</string>
+    <string name="header_back_format">‹  %1$s</string>
+    <string name="unknown_number">未知号码</string>
+    <string name="remote_device_fallback">远端设备</string>
+    <string name="unnamed_device">未命名设备</string>
+    <string name="action_cancel">取消</string>
+    <string name="action_save">保存</string>
+    <string name="action_continue">继续</string>
+    <string name="action_retry">重试</string>
+    <string name="action_delete">删除</string>
+    <string name="action_back">返回</string>
+    <string name="action_copy">复制</string>
+    <string name="action_copied">已复制</string>
+    <string name="action_send">发送</string>
+
+    <!-- Language -->
+    <string name="menu_language">语言</string>
+    <string name="language_picker_title">应用语言</string>
+    <string name="language_system">跟随系统</string>
+    <string name="language_english">English</string>
+    <string name="language_chinese">简体中文</string>
+    <string name="language_russian">Русский</string>
+    <string name="settings_language_title">应用语言</string>
+    <string name="settings_language_subtitle">当前：%1$s</string>
+
+    <!-- Notification Channels -->
+    <string name="channel_incoming_sms_name">新短信</string>
+    <string name="channel_mms_transfer_name">彩信收发</string>
+    <string name="channel_cloud_sync_connection_name">云同步连接</string>
+    <string name="channel_cloud_sync_connection_desc">保持设备间短信秒级同步</string>
+    <string name="channel_cloud_sync_alerts_name">云同步安全提醒</string>
+    <string name="channel_cloud_sync_alerts_desc">云同步授权失效或安全状态变更提醒</string>
+    <string name="channel_remote_send_audit_name">远端代发短信审计</string>
+    <string name="channel_remote_send_audit_desc">当已授权设备通过本机 SIM 卡代发短信时发出提醒</string>
+
+    <!-- Main Inbox & Menu -->
+    <string name="menu_button_cd">菜单</string>
+    <string name="search_sms_hint">搜索短信</string>
+    <string name="default_sms_role_toast">设为默认短信应用后才能完整收发短信</string>
+    <string name="default_sms_banner">设为默认短信应用，才能读取、接收和保存短信。点此继续</string>
+    <string name="permission_read_sms_required">需要短信读取权限</string>
+    <string name="permission_contacts_required">需要通讯录权限</string>
+    <string name="inbox_empty">这里还没有短信\n点右下角开始一段新对话</string>
+    <string name="inbox_search_empty">没有找到相关短信</string>
+    <string name="fab_new_message_cd">新短信</string>
+    <string name="sync_badge_live">实时同步</string>
+    <string name="sync_badge_revoked">授权已失效</string>
+    <string name="sync_badge_error">同步异常</string>
+    <string name="sync_badge_live_cd">云同步已连接，点按打开设置</string>
+    <string name="sync_badge_error_cd">云同步存在异常，点按查看详情</string>
+    <string name="menu_cloud_sync">云备份与同步</string>
+    <string name="menu_trash">回收站</string>
+    <string name="menu_launcher_icon">应用图标</string>
+    <string name="menu_typography">显示与文字</string>
+    <string name="menu_advanced_settings">高级设置</string>
+    <string name="menu_inbox_auto_update">收件箱自动更新</string>
+    <string name="menu_default_sms_enabled">默认短信应用：已启用</string>
+    <string name="menu_default_sms_disabled">默认短信应用：未启用 · 点按设置</string>
+    <string name="origin_via_preview">通过 %1$s · %2$s</string>
+    <string name="origin_from_preview">来自 %1$s · %2$s</string>
+    <string name="origin_via_bubble">通过 %1$s</string>
+    <string name="origin_from_bubble">来自 %1$s</string>
+
+    <!-- OTP & Links -->
+    <string name="otp_clip_label">验证码</string>
+    <string name="otp_copied_toast">验证码已复制</string>
+    <string name="otp_copy_icon_cd">复制验证码</string>
+    <string name="otp_card_cd">验证短信，验证码 %1$s，点按复制</string>
+    <string name="link_open_browser">浏览器打开</string>
+    <string name="link_copy">复制链接</string>
+    <string name="link_no_app_toast">没有可打开此链接的应用</string>
+    <string name="link_clip_label">链接</string>
+    <string name="link_copied_toast">链接已复制</string>
+
+    <!-- Launcher Icon Picker -->
+    <string name="icon_material_fluid_title">三彩流波</string>
+    <string name="icon_material_fluid_desc">默认 · Material 3 三色流体与双波浪</string>
+    <string name="icon_prismatic_rim_title">七彩流光</string>
+    <string name="icon_prismatic_rim_desc">经典 · 深宝石青与七彩边缘</string>
+    <string name="icon_message_current_title">双彩流线</string>
+    <string name="icon_message_current_desc">青绿与珊瑚色短信流线</string>
+    <string name="icon_liquid_ellipsis_title">液体省略号</string>
+    <string name="icon_liquid_ellipsis_desc">极简三点消息标记</string>
+    <string name="icon_choice_cd">%1$s，%2$s</string>
+    <string name="icon_choice_selected_cd">%1$s，%2$s，当前使用</string>
+    <string name="icon_switched_toast">已切换为“%1$s”，桌面可能需要几秒刷新</string>
+
+    <!-- Composer & Conversation -->
+    <string name="composer_title">新短信</string>
+    <string name="composer_to_label">发送给</string>
+    <string name="composer_recipient_hint">输入号码；多个号码用逗号分隔</string>
+    <string name="composer_contacts_button">通讯录</string>
+    <string name="composer_recipient_contact_cd">收件人 %1$s %2$s</string>
+    <string name="composer_body_hint">输入短信…</string>
+    <string name="composer_attach_cd">添加图片、视频或音频</string>
+    <string name="composer_missing_fields_toast">请填写收件人和消息内容</string>
+    <string name="composer_route_label">发送线路</string>
+    <string name="composer_remote_route">远端\n%1$s</string>
+    <string name="composer_remote_route_selected_cd">远端发送线路，%1$s，已选择</string>
+    <string name="composer_remote_route_unselected_cd">远端发送线路，%1$s，点按切换</string>
+    <string name="composer_sim_choice_cd">SIM %1$d，%2$s</string>
+    <string name="composer_sim_choice_selected_cd">SIM %1$d，%2$s，已选择</string>
+    <string name="composer_remote_send_failed">远端发送失败</string>
+    <string name="composer_remote_sent_toast">已交给 %1$s 发送</string>
+    <string name="conversation_select_cd">选择短信</string>
+    <string name="conversation_exit_select_cd">退出选择</string>
+    <string name="conversation_delete_selected_cd">删除所选短信</string>
+    <string name="conversation_loading_older">正在加载更早的消息…</string>
+    <string name="conversation_load_older_failed">无法加载更早的消息</string>
+    <string name="message_row_selected_cd">已选择的短信</string>
+    <string name="message_row_selectable_cd">短信，点按可选择</string>
+    <string name="message_row_normal_cd">短信，长按可选择文字</string>
+    <string name="delivery_sending">发送中</string>
+    <string name="delivery_sent">已发送</string>
+    <string name="delivery_delivered">已送达</string>
+    <string name="delivery_failed">发送失败</string>
+
+    <!-- SMS & MMS Sending / Receiving -->
+    <string name="sms_error_empty">收件人或短信内容不能为空</string>
+    <string name="sms_error_no_service">无法获取短信服务</string>
+    <string name="sms_error_divide_failed">无法拆分短信内容</string>
+    <string name="sms_error_outbox_failed">无法写入发件箱</string>
+    <string name="sms_status_sending">正在发送</string>
+    <string name="sms_error_send_failed">发送失败（%1$s）</string>
+    <string name="mms_preview_placeholder">[彩信]</string>
+    <string name="mms_label">彩信</string>
+    <string name="mms_received_fallback">收到一条彩信</string>
+    <string name="mms_attachment_default_name">附件</string>
+    <string name="mms_kind_video">视频</string>
+    <string name="mms_kind_audio">音频</string>
+    <string name="mms_kind_attachment">附件</string>
+    <string name="mms_image_attachment_cd">图片附件 %1$s</string>
+    <string name="mms_no_viewer_toast">没有可打开此附件的应用</string>
+    <string name="mms_max_attachments_toast">每条彩信最多选择 10 个附件</string>
+    <string name="mms_attachments_summary_format">%1$s · %2$s\n%3$s\n点按移除全部</string>
+    <string name="mms_error_no_recipient">请填写至少一个收件人</string>
+    <string name="mms_error_too_large_with_limit">附件超过运营商彩信上限（%1$s）</string>
+    <string name="mms_error_too_large">附件超过运营商彩信上限</string>
+    <string name="mms_error_read_attachment">无法读取 %1$s</string>
+    <string name="mms_error_outbox_failed">无法写入彩信发件箱</string>
+    <string name="mms_error_pdu_failed">无法生成彩信数据</string>
+    <string name="mms_status_sending">正在发送彩信</string>
+    <string name="mms_error_send_failed">彩信发送失败（%1$s）</string>
+    <string name="mms_send_failed_title">彩信发送失败</string>
+    <string name="mms_send_failed_text">请检查移动数据和运营商 MMS 设置（%1$d）</string>
+    <string name="mms_download_failed_title">彩信下载失败</string>
+    <string name="mms_download_invalid_pdu">下载内容不是有效彩信</string>
+    <string name="mms_download_inbox_failed">彩信无法写入系统收件箱</string>
+    <string name="mms_error_no_data_network">没有可用的移动数据网络</string>
+    <string name="mms_error_invalid_apn">运营商 MMS APN 配置无效</string>
+    <string name="mms_error_disabled_by_carrier">运营商已停用 MMS</string>
+    <string name="mms_error_data_disabled">移动数据已关闭</string>
+    <string name="mms_error_retry">网络暂时不可用，请重试</string>
+    <string name="mms_error_download_code">下载失败（%1$d）</string>
+
+    <!-- Trash -->
+    <string name="trash_title">回收站</string>
+    <string name="trash_back_cd">返回收件箱</string>
+    <string name="trash_settings_cd">回收站设置</string>
+    <string name="trash_loading_summary">正在读取回收站…</string>
+    <string name="trash_loading_empty">正在加载…</string>
+    <string name="trash_retention_forever">短信将一直保留，直到手动永久删除</string>
+    <string name="trash_empty">回收站是空的\n删除的短信会暂存在这里</string>
+    <string name="trash_row_cd">回收站短信，点击可恢复或永久删除</string>
+    <string name="trash_row_to">发送给 %1$s</string>
+    <string name="trash_row_from">来自 %1$s</string>
+    <string name="trash_row_meta">%1$s  ·  点击管理</string>
+    <string name="trash_action_restore">恢复短信</string>
+    <string name="trash_action_permanent_delete">永久删除</string>
+    <string name="trash_restored_toast">短信已恢复</string>
+    <string name="trash_restore_failed_toast">恢复失败</string>
+    <string name="trash_permanent_delete_title">永久删除这条短信？</string>
+    <string name="trash_permanent_delete_message">永久删除后无法恢复。</string>
+    <string name="trash_retention_dialog_title">短信保留时间</string>
+    <string name="trash_retention_forever_option">永久保留</string>
+    <string name="trash_confirm_title">移到回收站？</string>
+    <string name="trash_action_move">移到回收站</string>
+    <string name="trash_moved_toast">已移到回收站</string>
+    <string name="trash_conversation_title">删除与“%1$s”的会话？</string>
+    <string name="trash_conversation_message">普通短信会移到回收站；彩信及其附件将永久删除。</string>
+    <string name="trash_conversation_moved_toast">会话已移到回收站</string>
+    <string name="trash_delete_failed_toast">删除失败</string>
+
+    <!-- Advanced Settings -->
+    <string name="advanced_settings_title">高级设置</string>
+    <string name="advanced_settings_desc">这些功能仅在你主动开启后运行。</string>
+    <string name="advanced_cloud_subtitle">通过自建服务器在已授权设备间加密同步短信</string>
+    <string name="advanced_typography_subtitle">调节消息字号和行间距，支持实时预览</string>
+    <string name="advanced_delivery_report_title">运营商送达报告</string>
+    <string name="advanced_delivery_report_subtitle">默认关闭。开启后请求运营商送达回执（部分运营商可能额外收费）</string>
+
+    <!-- Typography Settings -->
+    <string name="typography_title">显示与文字</string>
+    <string name="typography_desc">分别调整消息列表和会话界面。系统“字体大小”仍然会在这些设置基础上生效。</string>
+    <string name="typography_tab_inbox">消息列表</string>
+    <string name="typography_tab_conversation">会话界面</string>
+    <string name="typography_tab_cd">%1$s设置</string>
+    <string name="typography_inbox_preview_title">消息列表预览</string>
+    <string name="typography_inbox_sample_1_sender">138 0000 0000</string>
+    <string name="typography_inbox_sample_1_body">来自备用设备 · 收到一条新短信</string>
+    <string name="typography_inbox_sample_2_sender">验证码示例</string>
+    <string name="typography_inbox_sample_2_body">【胶囊示例】您的验证码为 482913，5 分钟内有效</string>
+    <string name="typography_inbox_sample_3_sender">10086</string>
+    <string name="typography_inbox_sample_3_body">【到期提醒】尊敬的客户，您的套餐即将到期…</string>
+    <string name="typography_sample_day">周六</string>
+    <string name="typography_slider_inbox_font">列表文字大小</string>
+    <string name="typography_slider_inbox_line">摘要行间距</string>
+    <string name="typography_slider_inbox_spacing">列表项间距</string>
+    <string name="typography_reset_inbox">恢复列表默认设置</string>
+    <string name="typography_conv_preview_title">会话界面预览</string>
+    <string name="typography_conv_sample_1">收到的短信\n第二行用来预览行距</string>
+    <string name="typography_conv_sample_2">好的，我收到了</string>
+    <string name="typography_conv_sample_3">这是另一条消息</string>
+    <string name="typography_conv_sample_4">字号、行距和气泡间距都可以单独调整</string>
+    <string name="typography_slider_conv_font">气泡文字大小</string>
+    <string name="typography_slider_conv_line">气泡内行间距</string>
+    <string name="typography_slider_conv_spacing">气泡之间的间距</string>
+    <string name="typography_reset_conv">恢复会话默认设置</string>
+    <string name="typography_density_standard">标准</string>
+    <string name="typography_density_compact">紧凑 %1$d</string>
+    <string name="typography_density_spacious">宽松 %1$d</string>
+
+    <!-- Cloud Sync UI -->
+    <string name="cloud_sync_title">云备份与同步</string>
+    <string name="cloud_connect_intro">同一账号下的设备会通过你的服务器同步短信。</string>
+    <string name="cloud_section_connect">连接服务器</string>
+    <string name="cloud_field_server">服务器地址</string>
+    <string name="cloud_field_server_hint">https://sms.example.com</string>
+    <string name="cloud_field_mode">连接方式</string>
+    <string name="cloud_mode_code">注册码</string>
+    <string name="cloud_mode_account">账号密码</string>
+    <string name="cloud_mode_tab_cd">%1$s连接方式</string>
+    <string name="cloud_field_code">注册码</string>
+    <string name="cloud_field_code_hint">例如 ABCD-EFGH</string>
+    <string name="cloud_scan_qr">扫描二维码</string>
+    <string name="cloud_field_username">用户名</string>
+    <string name="cloud_field_username_hint">手机号或用户名</string>
+    <string name="cloud_field_password">密码</string>
+    <string name="cloud_action_connect">连接</string>
+    <string name="cloud_action_connecting">正在连接…</string>
+    <string name="cloud_http_note">HTTP 连接会明文传输登录凭据，建议使用 HTTPS。</string>
+    <string name="cloud_http_dialog_title">使用未加密连接？</string>
+    <string name="cloud_http_dialog_message">HTTP 会让网络中间人看到用户名、密码和同步元数据。</string>
+    <string name="cloud_error_missing_code">请填写注册码，或改用账号密码。</string>
+    <string name="cloud_error_missing_credentials">请输入用户名和密码。</string>
+    <string name="cloud_qr_invalid">这不是胶囊短信设备二维码</string>
+    <string name="cloud_qr_missing_fields">二维码缺少服务器或注册码</string>
+    <string name="cloud_qr_applied_toast">已读取设备注册信息</string>
+    <string name="cloud_section_status">连接状态</string>
+    <string name="cloud_loading_devices">正在读取设备…</string>
+    <string name="cloud_loading_devices_hint">正在获取账号和同步设备列表。</string>
+    <string name="cloud_load_error_title">无法读取设备列表</string>
+    <string name="cloud_load_error_hint">请检查网络或服务器状态后重试。\n%1$s</string>
+    <string name="cloud_detail_account">账号</string>
+    <string name="cloud_detail_server">服务器</string>
+    <string name="cloud_detail_this_device">本机</string>
+    <string name="cloud_detail_own_fingerprint">本机安全指纹</string>
+    <string name="cloud_detail_fingerprint">安全指纹</string>
+    <string name="cloud_section_devices">同步设备</string>
+    <string name="cloud_devices_hint">开关改动会立即保存。</string>
+    <string name="cloud_devices_empty">还没有其他设备。在另一台手机上用同一账号连接后，它会出现在这里。</string>
+    <string name="cloud_action_sync_now">立即同步</string>
+    <string name="cloud_action_syncing">正在同步…</string>
+    <string name="cloud_action_refresh">刷新设备</string>
+    <string name="cloud_action_refreshing">正在刷新…</string>
+    <string name="cloud_refreshed_toast">设备列表已刷新</string>
+    <string name="cloud_refresh_failed_toast">刷新失败</string>
+    <string name="cloud_status_retry_hint">可点“刷新设备”重试。</string>
+    <string name="cloud_status_no_routes">未设置同步设备</string>
+    <string name="cloud_status_no_routes_hint">打开下方开关以设置短信同步。</string>
+    <string name="cloud_status_routes_active">已设置同步设备</string>
+    <string name="cloud_status_routes_active_hint">新短信会按下方设置同步。</string>
+    <string name="cloud_platform_fluidcapsule">流体胶囊（通知）</string>
+    <string name="cloud_platform_unknown">未知平台</string>
+    <string name="cloud_last_seen">最后在线：%1$s</string>
+    <string name="cloud_last_seen_never">尚未在线</string>
+    <string name="cloud_last_seen_just_now">刚刚</string>
+    <string name="cloud_key_changed_warning">加密公钥已变更，已暂停与该设备的同步。\n原指纹：%1$s\n现指纹：%2$s\n请先在对方手机核对安全指纹，确认无异常后再重新信任。</string>
+    <string name="cloud_action_trust_new_key">核对后重新信任新公钥</string>
+    <string name="cloud_trust_key_dialog_title">重新信任“%1$s”的公钥？</string>
+    <string name="cloud_trust_key_dialog_message">原安全指纹：%1$s\n新安全指纹：%2$s\n\n仅当对方重装或重新连接了应用，且你已在对方手机上确认安全指纹一致时才应继续。</string>
+    <string name="cloud_action_confirm_trust">确认信任</string>
+    <string name="cloud_trusted_key_toast">已更新该设备的安全指纹信任</string>
+    <string name="cloud_switch_push_fluid">推送收到的短信到流体胶囊。开启后，请在流体胶囊的同步页面刷新设备。</string>
+    <string name="cloud_switch_push_peer">把我的短信推送到这台设备</string>
+    <string name="cloud_switch_receive_peer">接收这台设备的短信</string>
+    <string name="cloud_remote_send_title">允许该设备代发短信</string>
+    <string name="cloud_remote_send_warning_active">高风险权限：开启后，对方可通过本机 SIM 卡发送短信（可能产生资费），每次代发都会在本机弹出审计通知。</string>
+    <string name="cloud_remote_send_warning_locked">默认关闭。需先开启上方“把我的短信推送到这台设备”后方可授权代发。</string>
+    <string name="cloud_remote_send_cd">允许%1$s代发短信</string>
+    <string name="cloud_remote_send_dialog_title">允许“%1$s”代发短信？</string>
+    <string name="cloud_remote_send_dialog_message">高风险安全提醒：开启后，对方设备可以请求本机通过本地 SIM 卡向任意号码发送短信（可能产生运营商资费）。每次代发都会在本机弹出审计通知。确认开启吗？</string>
+    <string name="cloud_action_confirm_enable">确认开启</string>
+    <string name="cloud_sync_failed_toast">同步失败</string>
+    <string name="cloud_sync_no_new_toast">没有新短信</string>
+    <string name="cloud_action_disconnect">断开本机连接</string>
+    <string name="cloud_action_disconnecting">正在断开…</string>
+    <string name="cloud_disconnect_dialog_title">断开本机连接？</string>
+    <string name="cloud_disconnect_dialog_message">本机会停止云同步，并从服务器撤销这台设备。以后重新连接需要新的注册码。</string>
+    <string name="cloud_action_disconnect_confirm">断开</string>
+    <string name="cloud_disconnect_offline_toast">已在本机断开，但没能通知服务器。可在网页管理中撤销这台设备。</string>
+    <string name="cloud_stored_revoked_fallback">设备授权已被服务器撤销或停用，请断开后重新连接。</string>
+    <string name="cloud_stored_token_fallback">无法读取已保存的云同步令牌，请断开后重新连接。</string>
+    <string name="cloud_unknown_error">未知错误</string>
+
+    <!-- Cloud Sync Service, Engine, Crypto & API -->
+    <string name="cloud_service_connected">云同步已连接</string>
+    <string name="cloud_service_reconnecting">云同步重连中</string>
+    <string name="cloud_auth_revoked_title">云同步已暂停</string>
+    <string name="cloud_auth_revoked_message">设备授权已被服务器撤销或停用（HTTP %1$d），请重新连接</string>
+    <string name="cloud_audit_title">远端设备通过本机发送了短信</string>
+    <string name="cloud_audit_summary">已由“%1$s”向 %2$s 发送短信</string>
+    <string name="cloud_audit_detail">请求设备：%1$s\n收件人：%2$s\n内容：%3$s</string>
+    <string name="cloud_error_not_connected">尚未连接云同步服务器</string>
+    <string name="cloud_error_device_missing">设备已不在当前账号中</string>
+    <string name="cloud_error_fluid_receive_only">流体胶囊只接收短信</string>
+    <string name="cloud_error_fluid_no_remote_send">流体胶囊不能代发短信</string>
+    <string name="cloud_error_push_required_for_remote">请先开启“把我的短信推送到这台设备”</string>
+    <string name="cloud_error_upload_skipped">同步短信已跳过：%1$s</string>
+    <string name="cloud_error_peer_no_usable_key">设备“%1$s”没有可用的加密公钥，已跳过，请重新连接该设备</string>
+    <string name="cloud_error_pull_skipped">跳过同步消息 #%1$d：%2$s</string>
+    <string name="cloud_error_pull_retry">同步消息 #%1$d 稍后重试：%2$s</string>
+    <string name="cloud_error_invalid_format">信封或短信格式无效</string>
+    <string name="cloud_error_missing_sender_key">找不到发送设备的公钥</string>
+    <string name="cloud_error_fluid_ignored">流体胶囊只接收短信，已忽略它发来的消息</string>
+    <string name="cloud_error_not_authorized_receive_any">未授权接收来自“%1$s”的同步消息</string>
+    <string name="cloud_error_key_pin_mismatch">设备“%1$s”的加密公钥已变更（原指纹 %2$s，现指纹 %3$s），已拦截同步，请在云同步设置中核对后重新信任</string>
+    <string name="cloud_error_not_authorized_receive_sms">未授权接收来自“%1$s”的短信</string>
+    <string name="cloud_error_not_authorized_remote_send">未授权“%1$s”通过本机代发短信</string>
+    <string name="cloud_error_unsupported_kind">不支持的同步消息类型</string>
+    <string name="cloud_error_no_remote_route">这条短信没有可用的远端发送线路</string>
+    <string name="cloud_error_invalid_sms_content">短信内容无效</string>
+    <string name="cloud_error_source_device_missing">来源设备已不在当前账号中</string>
+    <string name="cloud_error_remote_not_enabled_on_peer">对方设备“%1$s”尚未开启“允许该设备代发短信”</string>
+    <string name="cloud_error_server_rejected_route">服务器未授权这条回源线路</string>
+    <string name="cloud_error_remote_cmd_expired">远端发送指令已过期，未发送</string>
+    <string name="cloud_error_remote_cmd_invalid">远端发送指令的收件人、内容或 SIM 无效</string>
+    <string name="cloud_error_remote_sim_unavailable">远端发送指令的 SIM 不可用，未发送</string>
+    <string name="cloud_error_remote_dispatch_failed">无法将短信交给指定 SIM，未发送</string>
+    <string name="cloud_error_invalid_sync_payload">同步短信内容无效</string>
+    <string name="cloud_error_sms_db_write_failed">无法写入系统短信库</string>
+    <string name="cloud_error_save_dedupe_failed">无法保存同步去重记录</string>
+    <string name="cloud_error_token_keystore">无法读取已保存的云同步令牌（密钥库异常），请重新连接服务器</string>
+    <string name="cloud_error_persist_config">无法持久化云同步连接配置</string>
+    <string name="cloud_error_save_token">无法安全保存设备令牌</string>
+    <string name="cloud_error_save_pin">无法保存对端设备公钥钉扎记录</string>
+    <string name="cloud_error_crypto_missing_key">设备“%1$s”没有加密公钥，请重新连接该设备</string>
+    <string name="cloud_error_crypto_wrap_failed">无法为所有目标设备生成加密信封</string>
+    <string name="cloud_error_crypto_unsupported_envelope">不支持的加密信封</string>
+    <string name="cloud_error_crypto_key_mismatch">发送设备公钥与服务器记录不一致</string>
+    <string name="cloud_error_crypto_invalid_cek">内容密钥长度无效</string>
+    <string name="cloud_error_crypto_decrypt_failed">无法解密加密信封</string>
+    <string name="cloud_error_crypto_key_agreement">设备公钥无法用于密钥协商</string>
+    <string name="cloud_error_http_public_rejected">未加密的 HTTP 只能用于本机或私有网络（如 Tailscale IP）。公网服务器请使用 HTTPS 地址。</string>
+    <string name="cloud_error_invalid_server_url">服务器地址必须是完整的 HTTP(S) 地址</string>
+    <string name="cloud_error_cleartext_disallowed">当前构建仅允许使用 HTTPS 连接（调试环境仅放行本机 127.0.0.1/localhost）。请改用 HTTPS 地址。</string>
+    <string name="cloud_error_envelope_rejected">服务器拒绝了加密信封（为空或超过 64 KiB）</string>
+    <string name="cloud_error_envelope_too_large">加密信封超过 64 KiB（%1$d 字节）</string>
+    <string name="cloud_error_redirect_rejected">服务器返回了重定向（%1$d），出于安全考虑已拒绝</string>
+    <string name="cloud_error_http_status">服务器返回 %1$d</string>
+    <string name="cloud_error_response_too_large">服务器响应过大（超过 %1$d 字节）</string>
+
+    <!-- Plurals -->
+    <plurals name="unread_count_cd">
+        <item quantity="other">%1$d 条未读</item>
+    </plurals>
+    <plurals name="selected_messages_count">
+        <item quantity="other">已选择 %1$d 条</item>
+    </plurals>
+    <plurals name="trash_confirm_selected_sms">
+        <item quantity="other">已选择 %1$d 条消息。删除后仍可在回收站恢复。</item>
+    </plurals>
+    <plurals name="trash_confirm_selected_with_mms">
+        <item quantity="other">已选择 %1$d 条消息。普通短信可从回收站恢复；彩信及其附件将永久删除。</item>
+    </plurals>
+    <plurals name="trash_moved_partial">
+        <item quantity="other">已移动 %1$d 条，部分短信删除失败</item>
+    </plurals>
+    <plurals name="trash_retention_summary">
+        <item quantity="other">已删除短信保留 %1$d 天，过期后自动清理</item>
+    </plurals>
+    <plurals name="trash_retention_days_option">
+        <item quantity="other">%1$d 天</item>
+    </plurals>
+    <plurals name="trash_retention_days_default">
+        <item quantity="other">%1$d 天（默认）</item>
+    </plurals>
+    <plurals name="mms_attachment_count">
+        <item quantity="other">%1$d 个附件</item>
+    </plurals>
+    <plurals name="mms_attachments_add_more_cd">
+        <item quantity="other">已选择 %1$d 个附件，继续添加</item>
+    </plurals>
+    <plurals name="cloud_synced_messages_count">
+        <item quantity="other">已同步 %1$d 条短信</item>
+    </plurals>
+    <plurals name="relative_minutes_ago">
+        <item quantity="other">%1$d 分钟前</item>
+    </plurals>
+    <plurals name="relative_hours_ago">
+        <item quantity="other">%1$d 小时前</item>
+    </plurals>
+</resources>

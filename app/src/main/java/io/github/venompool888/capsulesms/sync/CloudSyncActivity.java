@@ -31,6 +31,7 @@ import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions;
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanning;
 
 import io.github.venompool888.capsulesms.FluidRibbonDrawables;
+import io.github.venompool888.capsulesms.R;
 import io.github.venompool888.capsulesms.UiPalette;
 import io.github.venompool888.capsulesms.ui.motion.Motion;
 
@@ -103,7 +104,9 @@ public final class CloudSyncActivity extends Activity {
         root.setClipToPadding(false);
         root.setBackgroundColor(palette.background);
 
-        TextView title = text("‹  云备份与同步", 24, palette.textPrimary);
+        TextView title = text(
+                getString(R.string.header_back_format, getString(R.string.cloud_sync_title)),
+                24, palette.textPrimary);
         title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         title.setGravity(Gravity.CENTER_VERTICAL);
         title.setMinHeight(dp(56));
@@ -178,9 +181,9 @@ public final class CloudSyncActivity extends Activity {
     private void renderStoredConnectionIssue(CloudSyncConfig config) {
         String reason = config.lastError();
         if (reason == null || reason.isBlank()) {
-            reason = config.isAuthRevoked()
-                    ? "设备授权已被服务器撤销或停用，请断开后重新连接。"
-                    : "无法读取已保存的云同步令牌，请断开后重新连接。";
+            reason = getString(config.isAuthRevoked()
+                    ? R.string.cloud_stored_revoked_fallback
+                    : R.string.cloud_stored_token_fallback);
         }
         renderLoadError(new IllegalStateException(reason));
     }
@@ -204,31 +207,31 @@ public final class CloudSyncActivity extends Activity {
         String password = currentText(passwordInput);
         String code = currentText(enrollmentInput);
 
-        TextView intro = text("同一账号下的设备会通过你的服务器同步短信。", 13, palette.textMuted);
+        TextView intro = text(getString(R.string.cloud_connect_intro), 13, palette.textMuted);
         intro.setLineSpacing(0, 1.2f);
         intro.setPadding(dp(4), 0, dp(4), dp(2));
         content.addView(intro);
 
-        addSectionTitle("连接服务器");
+        addSectionTitle(getString(R.string.cloud_section_connect));
         LinearLayout card = card();
 
-        card.addView(fieldLabel("服务器地址"));
-        serverInput = input("https://sms.example.com", false);
+        card.addView(fieldLabel(getString(R.string.cloud_field_server)));
+        serverInput = input(getString(R.string.cloud_field_server_hint), false);
         serverInput.setText(server);
         card.addView(serverInput, inputParams());
         connectControls.add(serverInput);
 
-        card.addView(fieldLabel("连接方式"), topParams(16));
+        card.addView(fieldLabel(getString(R.string.cloud_field_mode)), topParams(16));
         card.addView(modeSelector(), heightParams(42, 8));
 
         if (useEnrollmentCode) {
-            card.addView(fieldLabel("注册码"), topParams(16));
+            card.addView(fieldLabel(getString(R.string.cloud_field_code)), topParams(16));
             LinearLayout codeRow = row();
-            enrollmentInput = input("例如 ABCD-EFGH", false);
+            enrollmentInput = input(getString(R.string.cloud_field_code_hint), false);
             enrollmentInput.setText(code);
             codeRow.addView(enrollmentInput, new LinearLayout.LayoutParams(
                     0, ViewGroup.LayoutParams.MATCH_PARENT, 1));
-            Button scanButton = secondaryButton("扫描二维码");
+            Button scanButton = secondaryButton(getString(R.string.cloud_scan_qr));
             scanButton.setTextSize(13);
             scanButton.setOnClickListener(v -> scanEnrollment());
             LinearLayout.LayoutParams scanParams = new LinearLayout.LayoutParams(
@@ -239,20 +242,20 @@ public final class CloudSyncActivity extends Activity {
             connectControls.add(enrollmentInput);
             connectControls.add(scanButton);
         } else {
-            card.addView(fieldLabel("用户名"), topParams(16));
-            usernameInput = input("手机号或用户名", false);
+            card.addView(fieldLabel(getString(R.string.cloud_field_username)), topParams(16));
+            usernameInput = input(getString(R.string.cloud_field_username_hint), false);
             usernameInput.setText(username);
             card.addView(usernameInput, inputParams());
             connectControls.add(usernameInput);
 
-            card.addView(fieldLabel("密码"), topParams(14));
-            passwordInput = input("密码", true);
+            card.addView(fieldLabel(getString(R.string.cloud_field_password)), topParams(14));
+            passwordInput = input(getString(R.string.cloud_field_password), true);
             passwordInput.setText(password);
             card.addView(passwordInput, inputParams());
             connectControls.add(passwordInput);
         }
 
-        connectButton = primaryButton("连接");
+        connectButton = primaryButton(getString(R.string.cloud_action_connect));
         connectButton.setOnClickListener(v -> connectRequested());
         card.addView(connectButton, heightParams(50, 20));
 
@@ -261,7 +264,7 @@ public final class CloudSyncActivity extends Activity {
         formError = errorBanner();
         content.addView(formError, fieldParams());
 
-        TextView note = text("HTTP 连接会明文传输登录凭据，建议使用 HTTPS。", 12,
+        TextView note = text(getString(R.string.cloud_http_note), 12,
                 palette.textMuted);
         note.setPadding(dp(4), dp(2), dp(4), 0);
         content.addView(note);
@@ -273,8 +276,8 @@ public final class CloudSyncActivity extends Activity {
         box.setPadding(dp(4), dp(4), dp(4), dp(4));
         box.setBackground(rounded(palette.surfaceMuted, 14));
 
-        TextView codeTab = modeTab("注册码", useEnrollmentCode);
-        TextView accountTab = modeTab("账号密码", !useEnrollmentCode);
+        TextView codeTab = modeTab(getString(R.string.cloud_mode_code), useEnrollmentCode);
+        TextView accountTab = modeTab(getString(R.string.cloud_mode_account), !useEnrollmentCode);
         codeTab.setOnClickListener(v -> {
             if (connectBusy || useEnrollmentCode) return;
             Motion.performTick(v);
@@ -307,24 +310,24 @@ public final class CloudSyncActivity extends Activity {
                 rounded(selected ? palette.accent : Color.TRANSPARENT, 11),
                 dp(11), selected ? palette.rippleOnAccent : palette.ripple));
         Motion.attachPressScale(tab);
-        tab.setContentDescription(label + "连接方式");
+        tab.setContentDescription(getString(R.string.cloud_mode_tab_cd, label));
         return tab;
     }
 
     private void connectRequested() {
         String server;
         try {
-            server = CloudSyncApi.normalizeServerForRuntime(serverInput.getText().toString());
+            server = CloudSyncApi.normalizeServerForRuntime(this, serverInput.getText().toString());
         } catch (Exception error) {
             showFormError(error);
             return;
         }
         if (server.regionMatches(true, 0, "http://", 0, 7)) {
             new AlertDialog.Builder(this)
-                    .setTitle("使用未加密连接？")
-                    .setMessage("HTTP 会让网络中间人看到用户名、密码和同步元数据。")
-                    .setNegativeButton("取消", null)
-                    .setPositiveButton("继续", (dialog, which) -> performConnect(server))
+                    .setTitle(R.string.cloud_http_dialog_title)
+                    .setMessage(R.string.cloud_http_dialog_message)
+                    .setNegativeButton(R.string.action_cancel, null)
+                    .setPositiveButton(R.string.action_continue, (dialog, which) -> performConnect(server))
                     .show();
         } else {
             performConnect(server);
@@ -337,11 +340,11 @@ public final class CloudSyncActivity extends Activity {
         String password = useEnrollmentCode ? "" : currentText(passwordInput);
         String code = useEnrollmentCode ? currentText(enrollmentInput).trim() : "";
         if (useEnrollmentCode && code.isEmpty()) {
-            showFormError("请填写注册码，或改用账号密码。");
+            showFormError(getString(R.string.cloud_error_missing_code));
             return;
         }
         if (!useEnrollmentCode && (username.isEmpty() || password.isEmpty())) {
-            showFormError("请输入用户名和密码。");
+            showFormError(getString(R.string.cloud_error_missing_credentials));
             return;
         }
         setConnectBusy(true);
@@ -379,7 +382,8 @@ public final class CloudSyncActivity extends Activity {
         connectBusy = busy;
         if (connectButton != null) {
             connectButton.setEnabled(!busy);
-            connectButton.setText(busy ? "正在连接…" : "连接");
+            connectButton.setText(busy
+                    ? R.string.cloud_action_connecting : R.string.cloud_action_connect);
             Motion.springAlpha(connectButton, busy ? 0.6f : 1f, Motion.Tier.SNAPPY, null);
         }
         for (View control : connectControls) control.setEnabled(!busy);
@@ -403,16 +407,16 @@ public final class CloudSyncActivity extends Activity {
             Uri uri = Uri.parse(raw == null ? "" : raw);
             if (!"capsulesms".equalsIgnoreCase(uri.getScheme())
                     || !"enroll".equalsIgnoreCase(uri.getHost())) {
-                throw new IllegalArgumentException("这不是胶囊短信设备二维码");
+                throw new IllegalArgumentException(getString(R.string.cloud_qr_invalid));
             }
             String server = uri.getQueryParameter("server");
             String code = uri.getQueryParameter("code");
             if (server == null || code == null) {
-                throw new IllegalArgumentException("二维码缺少服务器或注册码");
+                throw new IllegalArgumentException(getString(R.string.cloud_qr_missing_fields));
             }
-            serverInput.setText(CloudSyncApi.normalizeServerForRuntime(server));
+            serverInput.setText(CloudSyncApi.normalizeServerForRuntime(this, server));
             enrollmentInput.setText(code);
-            Toast.makeText(this, "已读取设备注册信息", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, R.string.cloud_qr_applied_toast, Toast.LENGTH_SHORT).show();
         } catch (Exception error) {
             showFormError(error);
         }
@@ -429,7 +433,9 @@ public final class CloudSyncActivity extends Activity {
         if (initialLoad) {
             renderConnectedLoading();
         } else {
-            disableFooter("立即同步", "正在刷新…");
+            disableFooter(
+                    getString(R.string.cloud_action_sync_now),
+                    getString(R.string.cloud_action_refreshing));
             setRouteSwitchesEnabled(false);
         }
         beginOperation();
@@ -444,7 +450,7 @@ public final class CloudSyncActivity extends Activity {
                     lastError = null;
                     renderDevices(state);
                     if (toastOnSuccess) {
-                        Toast.makeText(this, "设备列表已刷新", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, R.string.cloud_refreshed_toast, Toast.LENGTH_SHORT).show();
                     }
                 });
             } catch (Exception error) {
@@ -461,7 +467,7 @@ public final class CloudSyncActivity extends Activity {
                         setRouteSwitchesEnabled(true);
                         applyStatus();
                         scrollToTop();
-                        Toast.makeText(this, "刷新失败", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, R.string.cloud_refresh_failed_toast, Toast.LENGTH_SHORT).show();
                     }
                 });
             }
@@ -478,12 +484,12 @@ public final class CloudSyncActivity extends Activity {
         disconnectButton = null;
         routeSwitches.clear();
         routeErrors.clear();
-        addSectionTitle("连接状态");
+        addSectionTitle(getString(R.string.cloud_section_status));
         LinearLayout card = card();
-        TextView loading = text("正在读取设备…", 15, palette.textPrimary);
+        TextView loading = text(getString(R.string.cloud_loading_devices), 15, palette.textPrimary);
         loading.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         card.addView(loading);
-        TextView hint = text("正在获取账号和同步设备列表。", 12, palette.textMuted);
+        TextView hint = text(getString(R.string.cloud_loading_devices_hint), 12, palette.textMuted);
         hint.setPadding(0, dp(6), 0, 0);
         card.addView(hint);
         content.addView(card, fieldParams());
@@ -498,28 +504,29 @@ public final class CloudSyncActivity extends Activity {
         refreshButton = null;
         routeSwitches.clear();
         routeErrors.clear();
-        addSectionTitle("连接状态");
+        addSectionTitle(getString(R.string.cloud_section_status));
         LinearLayout card = card();
         LinearLayout heading = row();
         heading.addView(dot(palette.danger), new LinearLayout.LayoutParams(
                 dp(10), dp(10)));
-        TextView title = text("无法读取设备列表", 16, palette.textPrimary);
+        TextView title = text(getString(R.string.cloud_load_error_title), 16, palette.textPrimary);
         title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         title.setPadding(dp(8), 0, 0, 0);
         heading.addView(title);
         card.addView(heading);
 
-        TextView message = text("请检查网络或服务器状态后重试。\n" + errorMessage(error), 13,
+        TextView message = text(
+                getString(R.string.cloud_load_error_hint, errorMessage(error)), 13,
                 palette.textSecondary);
         message.setLineSpacing(0, 1.3f);
         message.setPadding(0, dp(10), 0, 0);
         card.addView(message);
 
         CloudSyncConfig config = new CloudSyncConfig(this);
-        card.addView(detailRow("账号", valueOrDash(config.account())), topParams(10));
-        card.addView(detailRow("服务器", hostOf(config.server())));
+        card.addView(detailRow(getString(R.string.cloud_detail_account), valueOrDash(config.account())), topParams(10));
+        card.addView(detailRow(getString(R.string.cloud_detail_server), hostOf(config.server())));
 
-        Button retry = primaryButton("重试");
+        Button retry = primaryButton(getString(R.string.action_retry));
         retry.setOnClickListener(v -> refreshDevices(false));
         card.addView(retry, heightParams(46, 16));
         content.addView(card, fieldParams());
@@ -546,11 +553,11 @@ public final class CloudSyncActivity extends Activity {
         routeSwitches.clear();
         routeErrors.clear();
 
-        addSectionTitle("连接状态");
+        addSectionTitle(getString(R.string.cloud_section_status));
         content.addView(statusCard(state), fieldParams());
 
-        addSectionTitle("同步设备");
-        TextView hint = text("开关改动会立即保存。", 12, palette.textMuted);
+        addSectionTitle(getString(R.string.cloud_section_devices));
+        TextView hint = text(getString(R.string.cloud_devices_hint), 12, palette.textMuted);
         hint.setPadding(dp(4), 0, dp(4), dp(6));
         content.addView(hint);
 
@@ -563,7 +570,7 @@ public final class CloudSyncActivity extends Activity {
         if (otherCount == 0) {
             LinearLayout emptyCard = card();
             TextView empty = text(
-                    "还没有其他设备。在另一台手机上用同一账号连接后，它会出现在这里。",
+                    getString(R.string.cloud_devices_empty),
                     14, palette.textMuted);
             empty.setLineSpacing(0, 1.35f);
             emptyCard.addView(empty);
@@ -571,9 +578,9 @@ public final class CloudSyncActivity extends Activity {
         }
 
         LinearLayout actions = row();
-        syncButton = secondaryButton("立即同步");
+        syncButton = secondaryButton(getString(R.string.cloud_action_sync_now));
         syncButton.setOnClickListener(v -> syncNow());
-        refreshButton = secondaryButton("刷新设备");
+        refreshButton = secondaryButton(getString(R.string.cloud_action_refresh));
         refreshButton.setOnClickListener(v -> refreshDevices(true));
         actions.addView(syncButton, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.MATCH_PARENT, 1));
@@ -608,12 +615,12 @@ public final class CloudSyncActivity extends Activity {
         card.addView(statusHint);
 
         card.addView(divider(), heightParams(1, 10));
-        card.addView(detailRow("账号", valueOrDash(state.account)), topParams(8));
-        card.addView(detailRow("服务器", hostOf(new CloudSyncConfig(this).server())));
-        card.addView(detailRow("本机", currentDeviceName(state)));
+        card.addView(detailRow(getString(R.string.cloud_detail_account), valueOrDash(state.account)), topParams(8));
+        card.addView(detailRow(getString(R.string.cloud_detail_server), hostOf(new CloudSyncConfig(this).server())));
+        card.addView(detailRow(getString(R.string.cloud_detail_this_device), currentDeviceName(state)));
         String ownPublicKey = currentDevicePublicKey(state);
         if (ownPublicKey != null && !ownPublicKey.isBlank()) {
-            card.addView(detailRow("本机安全指纹", CloudSyncConfig.keyFingerprint(ownPublicKey)));
+            card.addView(detailRow(getString(R.string.cloud_detail_own_fingerprint), CloudSyncConfig.keyFingerprint(ownPublicKey)));
         }
         return card;
     }
@@ -628,15 +635,15 @@ public final class CloudSyncActivity extends Activity {
         if (hasError) {
             color = palette.danger;
             label = lastError != null ? errorMessage(lastError) : syncError;
-            hint = lastError != null ? "可点“刷新设备”重试。" : "";
+            hint = lastError != null ? getString(R.string.cloud_status_retry_hint) : "";
         } else if (pushTo.isEmpty() && receiveFrom.isEmpty()) {
             color = warningColor();
-            label = "未设置同步设备";
-            hint = "打开下方开关以设置短信同步。";
+            label = getString(R.string.cloud_status_no_routes);
+            hint = getString(R.string.cloud_status_no_routes_hint);
         } else {
             color = successColor();
-            label = "已设置同步设备";
-            hint = "新短信会按下方设置同步。";
+            label = getString(R.string.cloud_status_routes_active);
+            hint = getString(R.string.cloud_status_routes_active_hint);
         }
         statusDot.setBackground(dotDrawable(color));
         statusText.setText(label);
@@ -656,21 +663,24 @@ public final class CloudSyncActivity extends Activity {
 
         LinearLayout meta = row();
         meta.setPadding(0, dp(8), 0, dp(10));
-        TextView platform = text(fluid ? "流体胶囊（通知）" : platformLabel(device.platform), 11,
-                fluid ? palette.violetText : palette.accentText);
+        TextView platform = text(
+                fluid ? getString(R.string.cloud_platform_fluidcapsule) : platformLabel(device.platform),
+                11, fluid ? palette.violetText : palette.accentText);
         platform.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         platform.setBackground(rounded(
                 fluid ? palette.violetSurface : palette.accentSurface, 8));
         platform.setPadding(dp(8), dp(3), dp(8), dp(3));
         meta.addView(platform);
-        TextView seen = text("最后在线：" + relativeTime(device.lastSeenAt), 12,
-                palette.textMuted);
+        TextView seen = text(
+                getString(R.string.cloud_last_seen, relativeTime(device.lastSeenAt)),
+                12, palette.textMuted);
         seen.setGravity(Gravity.END);
         meta.addView(seen, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         card.addView(meta);
 
-        card.addView(detailRow("安全指纹", CloudSyncConfig.keyFingerprint(device.publicKey)));
+        card.addView(detailRow(getString(R.string.cloud_detail_fingerprint),
+                CloudSyncConfig.keyFingerprint(device.publicKey)));
         CloudSyncConfig config = new CloudSyncConfig(this);
         String pinnedKey = config.pinnedPeerKey(device.id);
         boolean keyMismatch = pinnedKey != null
@@ -682,14 +692,13 @@ public final class CloudSyncActivity extends Activity {
             warningBox.setPadding(dp(12), dp(10), dp(12), dp(10));
             warningBox.setBackground(rounded(palette.dangerSurface, 12));
             TextView warnText = text(
-                    "加密公钥已变更，已暂停与该设备的同步。\n原指纹："
-                            + CloudSyncConfig.keyFingerprint(pinnedKey)
-                            + "\n现指纹：" + CloudSyncConfig.keyFingerprint(device.publicKey)
-                            + "\n请先在对方手机核对安全指纹，确认无异常后再重新信任。",
+                    getString(R.string.cloud_key_changed_warning,
+                            CloudSyncConfig.keyFingerprint(pinnedKey),
+                            CloudSyncConfig.keyFingerprint(device.publicKey)),
                     12, palette.danger);
             warnText.setLineSpacing(0, 1.25f);
             warningBox.addView(warnText);
-            Button trustBtn = destructiveButton("核对后重新信任新公钥");
+            Button trustBtn = destructiveButton(getString(R.string.cloud_action_trust_new_key));
             trustBtn.setTextSize(13);
             trustBtn.setOnClickListener(v -> confirmTrustNewKey(device, pinnedKey));
             warningBox.addView(trustBtn, heightParams(40, 8));
@@ -707,14 +716,14 @@ public final class CloudSyncActivity extends Activity {
 
         if (fluid) {
             addSwitchRow(card, device.id, true,
-                    "推送收到的短信到流体胶囊。开启后，请在流体胶囊的同步页面刷新设备。",
+                    getString(R.string.cloud_switch_push_fluid),
                     pushTo.contains(device.id), inlineError);
         } else {
             addSwitchRow(card, device.id, true,
-                    "把我的短信推送到这台设备",
+                    getString(R.string.cloud_switch_push_peer),
                     pushTo.contains(device.id), inlineError);
             addSwitchRow(card, device.id, false,
-                    "接收这台设备的短信",
+                    getString(R.string.cloud_switch_receive_peer),
                     receiveFrom.contains(device.id), inlineError);
             addRemoteSendSwitchRow(card, device, inlineError);
         }
@@ -732,12 +741,12 @@ public final class CloudSyncActivity extends Activity {
 
         LinearLayout labelBox = new LinearLayout(this);
         labelBox.setOrientation(LinearLayout.VERTICAL);
-        TextView title = text("允许该设备代发短信", 14, palette.textPrimary);
+        TextView title = text(getString(R.string.cloud_remote_send_title), 14, palette.textPrimary);
         title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         TextView warning = text(
-                pushEnabled || allowed
-                        ? "高风险权限：开启后，对方可通过本机 SIM 卡发送短信（可能产生资费），每次代发都会在本机弹出审计通知。"
-                        : "默认关闭。需先开启上方“把我的短信推送到这台设备”后方可授权代发。",
+                getString(pushEnabled || allowed
+                        ? R.string.cloud_remote_send_warning_active
+                        : R.string.cloud_remote_send_warning_locked),
                 12, allowed ? palette.danger : palette.textMuted);
         warning.setLineSpacing(0, 1.2f);
         warning.setPadding(0, dp(3), 0, 0);
@@ -750,18 +759,17 @@ public final class CloudSyncActivity extends Activity {
         toggle.setShowText(false);
         toggle.setChecked(allowed);
         toggle.setEnabled(pushEnabled || allowed);
-        toggle.setContentDescription("允许" + device.name + "代发短信");
+        toggle.setContentDescription(getString(R.string.cloud_remote_send_cd, device.name));
         toggle.setOnCheckedChangeListener((button, value) -> {
             if (bindingSwitch) return;
             Motion.performTick(button);
             if (value) {
                 new AlertDialog.Builder(this)
-                        .setTitle("允许“" + device.name + "”代发短信？")
-                        .setMessage("高风险安全提醒：开启后，对方设备可以请求本机通过本地 SIM 卡向任意号码发送短信（可能产生运营商资费）。"
-                                + "每次代发都会在本机弹出审计通知。确认开启吗？")
-                        .setNegativeButton("取消", (dialog, which) -> setSwitchSilently(button, false))
+                        .setTitle(getString(R.string.cloud_remote_send_dialog_title, device.name))
+                        .setMessage(R.string.cloud_remote_send_dialog_message)
+                        .setNegativeButton(R.string.action_cancel, (dialog, which) -> setSwitchSilently(button, false))
                         .setOnCancelListener(dialog -> setSwitchSilently(button, false))
-                        .setPositiveButton("确认开启", (dialog, which) -> {
+                        .setPositiveButton(R.string.cloud_action_confirm_enable, (dialog, which) -> {
                             Motion.pulse(button, Motion.Tier.SNAPPY);
                             toggleRemoteSend(device.id, true, button, inlineError);
                         })
@@ -789,7 +797,7 @@ public final class CloudSyncActivity extends Activity {
         savingRoutes = true;
         for (TextView error : routeErrors) error.setVisibility(View.GONE);
         setRouteSwitchesEnabled(false);
-        disableFooter("立即同步", "刷新设备");
+        disableFooter(getString(R.string.cloud_action_sync_now), getString(R.string.cloud_action_refresh));
         beginOperation();
         io.execute(() -> {
             try {
@@ -822,17 +830,17 @@ public final class CloudSyncActivity extends Activity {
 
     private void confirmTrustNewKey(CloudSyncEngine.Device device, String pinnedKey) {
         new AlertDialog.Builder(this)
-                .setTitle("重新信任“" + device.name + "”的公钥？")
-                .setMessage("原安全指纹：" + CloudSyncConfig.keyFingerprint(pinnedKey)
-                        + "\n新安全指纹：" + CloudSyncConfig.keyFingerprint(device.publicKey)
-                        + "\n\n仅当对方重装或重新连接了应用，且你已在对方手机上确认安全指纹一致时才应继续。")
-                .setNegativeButton("取消", null)
-                .setPositiveButton("确认信任", (dialog, which) -> {
+                .setTitle(getString(R.string.cloud_trust_key_dialog_title, device.name))
+                .setMessage(getString(R.string.cloud_trust_key_dialog_message,
+                        CloudSyncConfig.keyFingerprint(pinnedKey),
+                        CloudSyncConfig.keyFingerprint(device.publicKey)))
+                .setNegativeButton(R.string.action_cancel, null)
+                .setPositiveButton(R.string.cloud_action_confirm_trust, (dialog, which) -> {
                     io.execute(() -> {
                         new CloudSyncConfig(this).trustPeerKey(device.id, device.publicKey);
                         runOnUiThread(() -> {
                             if (isFinishing() || isDestroyed()) return;
-                            Toast.makeText(this, "已更新该设备的安全指纹信任", Toast.LENGTH_SHORT).show();
+                            Toast.makeText(this, R.string.cloud_trusted_key_toast, Toast.LENGTH_SHORT).show();
                             refreshDevices(false);
                         });
                     });
@@ -880,7 +888,9 @@ public final class CloudSyncActivity extends Activity {
         savingRoutes = true;
         for (TextView error : routeErrors) error.setVisibility(View.GONE);
         setRouteSwitchesEnabled(false);
-        disableFooter("立即同步", "刷新设备");
+        disableFooter(
+                getString(R.string.cloud_action_sync_now),
+                getString(R.string.cloud_action_refresh));
         beginOperation();
         io.execute(() -> {
             try {
@@ -927,7 +937,9 @@ public final class CloudSyncActivity extends Activity {
     private void syncNow() {
         if (requestInFlight || savingRoutes || lastState == null) return;
         requestInFlight = true;
-        disableFooter("正在同步…", "刷新设备");
+        disableFooter(
+                getString(R.string.cloud_action_syncing),
+                getString(R.string.cloud_action_refresh));
         setRouteSwitchesEnabled(false);
         beginOperation();
         CloudSyncEngine.syncAsync(this, (count, error) -> runOnUiThread(() -> {
@@ -941,33 +953,39 @@ public final class CloudSyncActivity extends Activity {
                 lastError = error;
                 applyStatus();
                 scrollToTop();
-                Toast.makeText(this, "同步失败", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, R.string.cloud_sync_failed_toast, Toast.LENGTH_SHORT).show();
             } else {
                 lastError = null;
                 applyStatus();
-                Toast.makeText(this,
-                        count == 0 ? "没有新短信" : "已同步 " + count + " 条短信",
-                        Toast.LENGTH_SHORT).show();
+                String msg = count == 0
+                        ? getString(R.string.cloud_sync_no_new_toast)
+                        : getResources().getQuantityString(
+                                R.plurals.cloud_synced_messages_count, count, count);
+                Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();
             }
         }));
     }
 
     private void addDisconnectButton() {
-        disconnectButton = destructiveButton("断开本机连接");
+        disconnectButton = destructiveButton(getString(R.string.cloud_action_disconnect));
         disconnectButton.setOnClickListener(v -> confirmDisconnect());
         content.addView(disconnectButton, heightParams(48, 10));
     }
 
     private void confirmDisconnect() {
         new AlertDialog.Builder(this)
-                .setTitle("断开本机连接？")
-                .setMessage("本机会停止云同步，并从服务器撤销这台设备。以后重新连接需要新的注册码。")
-                .setNegativeButton("取消", null)
-                .setPositiveButton("断开", (dialog, which) -> {
+                .setTitle(R.string.cloud_disconnect_dialog_title)
+                .setMessage(R.string.cloud_disconnect_dialog_message)
+                .setNegativeButton(R.string.action_cancel, null)
+                .setPositiveButton(R.string.cloud_action_disconnect_confirm, (dialog, which) -> {
                     if (requestInFlight || savingRoutes) return;
                     requestInFlight = true;
-                    disableFooter("立即同步", "刷新设备");
-                    if (disconnectButton != null) disconnectButton.setText("正在断开…");
+                    disableFooter(
+                            getString(R.string.cloud_action_sync_now),
+                            getString(R.string.cloud_action_refresh));
+                    if (disconnectButton != null) {
+                        disconnectButton.setText(R.string.cloud_action_disconnecting);
+                    }
                     beginOperation();
                     io.execute(() -> {
                         boolean revoked = CloudSyncEngine.disconnect(this);
@@ -983,7 +1001,7 @@ public final class CloudSyncActivity extends Activity {
                             allowRemoteSendFrom.clear();
                             renderConnectForm();
                             if (!revoked) {
-                                Toast.makeText(this, "已在本机断开，但没能通知服务器。可在网页管理中撤销这台设备。",
+                                Toast.makeText(this, R.string.cloud_disconnect_offline_toast,
                                         Toast.LENGTH_LONG).show();
                             }
                         });
@@ -1010,12 +1028,12 @@ public final class CloudSyncActivity extends Activity {
         if (disconnectButton != null) disconnectButton.setEnabled(true);
         if (syncButton != null) {
             syncButton.setEnabled(true);
-            syncButton.setText("立即同步");
+            syncButton.setText(R.string.cloud_action_sync_now);
             Motion.springAlpha(syncButton, 1f, Motion.Tier.SNAPPY, null);
         }
         if (refreshButton != null) {
             refreshButton.setEnabled(true);
-            refreshButton.setText("刷新设备");
+            refreshButton.setText(R.string.cloud_action_refresh);
             Motion.springAlpha(refreshButton, 1f, Motion.Tier.SNAPPY, null);
         }
     }
@@ -1095,7 +1113,9 @@ public final class CloudSyncActivity extends Activity {
     }
 
     private String platformLabel(String platform) {
-        if (platform == null || platform.isBlank()) return "未知平台";
+        if (platform == null || platform.isBlank()) {
+            return getString(R.string.cloud_platform_unknown);
+        }
         if (platform.startsWith("android-")) {
             String version = platform.substring("android-".length()).trim();
             return version.isEmpty() ? "Android" : "Android " + version;
@@ -1104,12 +1124,18 @@ public final class CloudSyncActivity extends Activity {
     }
 
     private String relativeTime(long lastSeenAt) {
-        if (lastSeenAt <= 0) return "尚未在线";
+        if (lastSeenAt <= 0) return getString(R.string.cloud_last_seen_never);
         long elapsed = System.currentTimeMillis() - lastSeenAt;
         if (elapsed < 0) elapsed = 0;
-        if (elapsed < 60_000L) return "刚刚";
-        if (elapsed < 3_600_000L) return (elapsed / 60_000L) + " 分钟前";
-        if (elapsed < 86_400_000L) return (elapsed / 3_600_000L) + " 小时前";
+        if (elapsed < 60_000L) return getString(R.string.cloud_last_seen_just_now);
+        if (elapsed < 3_600_000L) {
+            int mins = (int) (elapsed / 60_000L);
+            return getResources().getQuantityString(R.plurals.relative_minutes_ago, mins, mins);
+        }
+        if (elapsed < 86_400_000L) {
+            int hours = (int) (elapsed / 3_600_000L);
+            return getResources().getQuantityString(R.plurals.relative_hours_ago, hours, hours);
+        }
         return DateFormat.getDateInstance(DateFormat.MEDIUM).format(new Date(lastSeenAt));
     }
 
@@ -1130,7 +1156,7 @@ public final class CloudSyncActivity extends Activity {
     }
 
     private String errorMessage(Exception error) {
-        if (error == null) return "未知错误";
+        if (error == null) return getString(R.string.cloud_unknown_error);
         String message = error.getMessage();
         if (message == null || message.isBlank()) return error.getClass().getSimpleName();
         return message;

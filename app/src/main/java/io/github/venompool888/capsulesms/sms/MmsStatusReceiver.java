@@ -2,7 +2,6 @@ package io.github.venompool888.capsulesms.sms;
 
 import android.app.Activity;
 import android.app.Notification;
-import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.content.BroadcastReceiver;
 import android.content.ContentValues;
@@ -12,6 +11,9 @@ import android.net.Uri;
 import android.provider.Telephony;
 
 import com.klinker.android.send_message.MmsSentReceiver;
+
+import io.github.venompool888.capsulesms.NotificationChannels;
+import io.github.venompool888.capsulesms.R;
 
 import java.io.File;
 
@@ -37,14 +39,13 @@ public final class MmsStatusReceiver extends BroadcastReceiver {
     }
 
     private static void notifyFailure(Context context, int code) {
-        String channelId = "mms_transfer";
         NotificationManager manager = context.getSystemService(NotificationManager.class);
-        manager.createNotificationChannel(new NotificationChannel(
-                channelId, "彩信收发", NotificationManager.IMPORTANCE_DEFAULT));
-        Notification notification = new Notification.Builder(context, channelId)
-                .setSmallIcon(io.github.venompool888.capsulesms.R.drawable.ic_notification)
-                .setContentTitle("彩信发送失败")
-                .setContentText("请检查移动数据和运营商 MMS 设置（" + code + "）")
+        if (manager == null) return;
+        NotificationChannels.ensureMmsTransfer(context);
+        Notification notification = new Notification.Builder(context, NotificationChannels.MMS_TRANSFER)
+                .setSmallIcon(R.drawable.ic_notification)
+                .setContentTitle(context.getString(R.string.mms_send_failed_title))
+                .setContentText(context.getString(R.string.mms_send_failed_text, code))
                 .setAutoCancel(true)
                 .build();
         manager.notify(0x4d4d1000 ^ code, notification);

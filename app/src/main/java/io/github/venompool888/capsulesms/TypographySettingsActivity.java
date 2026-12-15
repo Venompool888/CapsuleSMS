@@ -62,7 +62,9 @@ public final class TypographySettingsActivity extends Activity {
             return insets;
         });
 
-        TextView back = text("‹  显示与文字", 25, palette.textPrimary);
+        TextView back = text(
+                getString(R.string.header_back_format, getString(R.string.typography_title)),
+                25, palette.textPrimary);
         back.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         back.setGravity(Gravity.CENTER_VERTICAL);
         back.setMinHeight(dp(56));
@@ -76,7 +78,7 @@ public final class TypographySettingsActivity extends Activity {
         });
         root.addView(back);
 
-        TextView description = text("分别调整消息列表和会话界面。系统“字体大小”仍然会在这些设置基础上生效。", 14,
+        TextView description = text(getString(R.string.typography_desc), 14,
                 palette.textMuted);
         description.setLineSpacing(0, 1.25f);
         description.setPadding(dp(4), 0, dp(4), dp(16));
@@ -85,8 +87,8 @@ public final class TypographySettingsActivity extends Activity {
         LinearLayout tabs = row();
         tabs.setPadding(dp(4), dp(4), dp(4), dp(4));
         tabs.setBackground(rounded(palette.surfaceMuted, 20));
-        inboxTab = tab("消息列表");
-        conversationTab = tab("会话界面");
+        inboxTab = tab(getString(R.string.typography_tab_inbox));
+        conversationTab = tab(getString(R.string.typography_tab_conversation));
         tabs.addView(inboxTab, new LinearLayout.LayoutParams(0, dp(44), 1));
         tabs.addView(conversationTab, new LinearLayout.LayoutParams(0, dp(44), 1));
         root.addView(tabs, matchWrap());
@@ -142,12 +144,21 @@ public final class TypographySettingsActivity extends Activity {
     }
 
     private void buildInboxPage() {
-        pageContent.addView(sectionTitle("消息列表预览"));
+        pageContent.addView(sectionTitle(getString(R.string.typography_inbox_preview_title)));
         LinearLayout preview = previewCard();
         List<InboxPreviewRow> rows = new ArrayList<>();
-        rows.add(inboxPreviewRow("138 0000 0000", "来自备用设备 · 收到一条新短信", "12:25"));
-        rows.add(inboxPreviewRow("验证码示例", "【胶囊示例】您的验证码为 482913，5 分钟内有效", "周六"));
-        rows.add(inboxPreviewRow("10086", "【到期提醒】尊敬的客户，您的套餐即将到期…", "周六"));
+        rows.add(inboxPreviewRow(
+                getString(R.string.typography_inbox_sample_1_sender),
+                getString(R.string.typography_inbox_sample_1_body),
+                "12:25"));
+        rows.add(inboxPreviewRow(
+                getString(R.string.typography_inbox_sample_2_sender),
+                getString(R.string.typography_inbox_sample_2_body),
+                getString(R.string.typography_sample_day)));
+        rows.add(inboxPreviewRow(
+                getString(R.string.typography_inbox_sample_3_sender),
+                getString(R.string.typography_inbox_sample_3_body),
+                getString(R.string.typography_sample_day)));
         for (InboxPreviewRow value : rows) preview.addView(value.root);
         pageContent.addView(preview, previewParams());
 
@@ -164,38 +175,38 @@ public final class TypographySettingsActivity extends Activity {
         };
         render.run();
 
-        addSlider("列表文字大小",
+        addSlider(getString(R.string.typography_slider_inbox_font),
                 TypographyPreferences.FONT_STEP_MIN, TypographyPreferences.FONT_STEP_MAX,
                 typography.inboxFontStep(), typography::setInboxFontStep,
                 step -> percent(TypographyPreferences.fontScaleForStep(step)), render);
-        addSlider("摘要行间距",
+        addSlider(getString(R.string.typography_slider_inbox_line),
                 TypographyPreferences.LINE_STEP_MIN, TypographyPreferences.LINE_STEP_MAX,
                 typography.inboxLineStep(), typography::setInboxLineStep,
                 step -> multiplier(TypographyPreferences.lineSpacingForStep(step)), render);
-        addSlider("列表项间距",
+        addSlider(getString(R.string.typography_slider_inbox_spacing),
                 TypographyPreferences.ITEM_SPACING_STEP_MIN,
                 TypographyPreferences.ITEM_SPACING_STEP_MAX,
                 typography.inboxSpacingStep(), typography::setInboxSpacingStep,
                 step -> densityLabel(step, 3), render);
-        addResetButton("恢复列表默认设置", () -> {
+        addResetButton(getString(R.string.typography_reset_inbox), () -> {
             typography.resetInbox();
             showPage(true);
         });
     }
 
     private void buildConversationPage() {
-        pageContent.addView(sectionTitle("会话界面预览"));
+        pageContent.addView(sectionTitle(getString(R.string.typography_conv_preview_title)));
         LinearLayout preview = previewCard();
-        TextView header = text("138 0000 0000", 16, palette.textPrimary);
+        TextView header = text(getString(R.string.typography_inbox_sample_1_sender), 16, palette.textPrimary);
         header.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         header.setPadding(dp(6), 0, dp(6), dp(10));
         preview.addView(header);
 
         List<BubblePreview> bubbles = new ArrayList<>();
-        bubbles.add(bubblePreview("收到的短信\n第二行用来预览行距", false));
-        bubbles.add(bubblePreview("好的，我收到了", true));
-        bubbles.add(bubblePreview("这是另一条消息", false));
-        bubbles.add(bubblePreview("字号、行距和气泡间距都可以单独调整", true));
+        bubbles.add(bubblePreview(getString(R.string.typography_conv_sample_1), false));
+        bubbles.add(bubblePreview(getString(R.string.typography_conv_sample_2), true));
+        bubbles.add(bubblePreview(getString(R.string.typography_conv_sample_3), false));
+        bubbles.add(bubblePreview(getString(R.string.typography_conv_sample_4), true));
         for (BubblePreview value : bubbles) preview.addView(value.line);
         pageContent.addView(preview, previewParams());
 
@@ -213,20 +224,20 @@ public final class TypographySettingsActivity extends Activity {
         };
         render.run();
 
-        addSlider("气泡文字大小",
+        addSlider(getString(R.string.typography_slider_conv_font),
                 TypographyPreferences.FONT_STEP_MIN, TypographyPreferences.FONT_STEP_MAX,
                 typography.conversationFontStep(), typography::setConversationFontStep,
                 step -> percent(TypographyPreferences.fontScaleForStep(step)), render);
-        addSlider("气泡内行间距",
+        addSlider(getString(R.string.typography_slider_conv_line),
                 TypographyPreferences.LINE_STEP_MIN, TypographyPreferences.LINE_STEP_MAX,
                 typography.conversationLineStep(), typography::setConversationLineStep,
                 step -> multiplier(TypographyPreferences.lineSpacingForStep(step)), render);
-        addSlider("气泡之间的间距",
+        addSlider(getString(R.string.typography_slider_conv_spacing),
                 TypographyPreferences.BUBBLE_SPACING_STEP_MIN,
                 TypographyPreferences.BUBBLE_SPACING_STEP_MAX,
                 typography.bubbleSpacingStep(), typography::setBubbleSpacingStep,
                 step -> densityLabel(step, 2), render);
-        addResetButton("恢复会话默认设置", () -> {
+        addResetButton(getString(R.string.typography_reset_conv), () -> {
             typography.resetConversation();
             showPage(false);
         });
@@ -364,7 +375,7 @@ public final class TypographySettingsActivity extends Activity {
         TextView tab = text(label, 15, palette.textSecondary);
         tab.setGravity(Gravity.CENTER);
         tab.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        tab.setContentDescription(label + "设置");
+        tab.setContentDescription(getString(R.string.typography_tab_cd, label));
         return tab;
     }
 
@@ -416,8 +427,10 @@ public final class TypographySettingsActivity extends Activity {
     }
 
     private String densityLabel(int step, int normal) {
-        if (step == normal) return "标准";
-        return step < normal ? "紧凑 " + (normal - step) : "宽松 " + (step - normal);
+        if (step == normal) return getString(R.string.typography_density_standard);
+        return step < normal
+                ? getString(R.string.typography_density_compact, normal - step)
+                : getString(R.string.typography_density_spacious, step - normal);
     }
 
     private TextView text(String value, float sp, int color) {

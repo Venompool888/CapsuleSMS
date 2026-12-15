@@ -127,6 +127,15 @@ public final class MainActivity extends Activity {
     private static final String STATE_USE_REMOTE_REPLY = "state_use_remote_reply";
     private static final String STATE_REMOTE_REPLY_OVERRIDDEN = "state_remote_reply_overridden";
     private static final int MAX_CONTACTS_TO_RESOLVE = 500;
+    private static final int MENU_CLOUD_SYNC = 1;
+    private static final int MENU_TRASH = 2;
+    private static final int MENU_LAUNCHER_ICON = 3;
+    private static final int MENU_TYPOGRAPHY = 4;
+    private static final int MENU_LANGUAGE = 5;
+    private static final int MENU_ADVANCED = 6;
+    private static final int MENU_DEFAULT_SMS = 7;
+    private static final int MENU_LINK_OPEN = 101;
+    private static final int MENU_LINK_COPY = 102;
     private final ExecutorService io = Executors.newFixedThreadPool(2);
     private UiPalette palette;
     private LayoutProfile layoutProfile;
@@ -472,7 +481,7 @@ public final class MainActivity extends Activity {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == REQUEST_ROLE) {
             if (resultCode == RESULT_OK) requestRuntimePermissions();
-            else Toast.makeText(this, "设为默认短信应用后才能完整收发短信", Toast.LENGTH_LONG).show();
+            else Toast.makeText(this, R.string.default_sms_role_toast, Toast.LENGTH_LONG).show();
         } else if (requestCode == REQUEST_CONTACT && resultCode == RESULT_OK && data != null) {
             fillRecipientFromContact(data.getData());
         } else if (requestCode == REQUEST_ATTACHMENTS && resultCode == RESULT_OK && data != null) {
@@ -524,7 +533,7 @@ public final class MainActivity extends Activity {
         LinearLayout.LayoutParams brandIconParams = new LinearLayout.LayoutParams(dp(24), dp(24));
         brandIconParams.setMargins(0, 0, dp(8), 0);
         brandRow.addView(brandIcon, brandIconParams);
-        TextView brandTitle = text("胶囊短信", 17, palette.textPrimary);
+        TextView brandTitle = text(getString(R.string.app_name), 17, palette.textPrimary);
         brandTitle.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         brandRow.addView(brandTitle, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
@@ -543,7 +552,7 @@ public final class MainActivity extends Activity {
         LinearLayout.LayoutParams dotParams = new LinearLayout.LayoutParams(dp(7), dp(7));
         dotParams.setMargins(0, 0, dp(5), 0);
         syncBadge.addView(liveDot, dotParams);
-        TextView syncLabel = text("实时同步", 11, palette.verificationText);
+        TextView syncLabel = text(getString(R.string.sync_badge_live), 11, palette.verificationText);
         inboxSyncLabel = syncLabel;
         syncLabel.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         syncBadge.addView(syncLabel);
@@ -561,7 +570,7 @@ public final class MainActivity extends Activity {
         menu.setBackground(FluidRibbonDrawables.rippleWrap(
                 new ColorDrawable(Color.TRANSPARENT), dp(14), palette.ripple));
         Motion.attachPressScale(menu);
-        menu.setContentDescription("菜单");
+        menu.setContentDescription(getString(R.string.menu_button_cd));
         menu.setOnClickListener(v -> {
             Motion.performTick(v);
             showInboxMenu(v);
@@ -569,7 +578,7 @@ public final class MainActivity extends Activity {
         header.addView(menu, new LinearLayout.LayoutParams(dp(40), dp(46)));
 
         EditText search = new EditText(this);
-        search.setHint("搜索短信");
+        search.setHint(R.string.search_sms_hint);
         setInboxTextSize(search, 17);
         search.setTextColor(palette.textPrimary);
         search.setHintTextColor(palette.textMuted);
@@ -596,7 +605,7 @@ public final class MainActivity extends Activity {
         root.addView(header);
 
         if (!isDefaultSmsApp()) {
-            TextView banner = text("设为默认短信应用，才能读取、接收和保存短信。点此继续", 14, Color.WHITE);
+            TextView banner = text(getString(R.string.default_sms_banner), 14, Color.WHITE);
             banner.setPadding(dp(14), dp(12), dp(14), dp(12));
             banner.setBackground(FluidRibbonDrawables.rippleWrap(
                     rounded(palette.violet, 14), dp(14), palette.rippleOnAccent));
@@ -614,7 +623,7 @@ public final class MainActivity extends Activity {
 
         if (checkSelfPermission(Manifest.permission.READ_SMS) != PackageManager.PERMISSION_GRANTED) {
             if (inboxLoading instanceof TextView) {
-                ((TextView) inboxLoading).setText("需要短信读取权限");
+                ((TextView) inboxLoading).setText(R.string.permission_read_sms_required);
             }
             return;
         }
@@ -677,18 +686,18 @@ public final class MainActivity extends Activity {
                                     palette.verificationSurface, palette.border, dp(999), dp(1)),
                             dp(999), palette.ripple));
                     dot.setBackground(rounded(palette.ribbonEnd, 4));
-                    label.setText("实时同步");
+                    label.setText(R.string.sync_badge_live);
                     label.setTextColor(palette.verificationText);
-                    badge.setContentDescription("云同步已连接，点按打开设置");
+                    badge.setContentDescription(getString(R.string.sync_badge_live_cd));
                 } else {
                     badge.setBackground(FluidRibbonDrawables.rippleWrap(
                             FluidRibbonDrawables.borderedCard(
                                     palette.dangerSurface, palette.danger, dp(999), dp(1)),
                             dp(999), palette.ripple));
                     dot.setBackground(rounded(palette.danger, 4));
-                    label.setText(revoked ? "授权已失效" : "同步异常");
+                    label.setText(revoked ? R.string.sync_badge_revoked : R.string.sync_badge_error);
                     label.setTextColor(palette.danger);
-                    badge.setContentDescription("云同步存在异常，点按查看详情");
+                    badge.setContentDescription(getString(R.string.sync_badge_error_cd));
                 }
             });
         });
@@ -852,9 +861,9 @@ public final class MainActivity extends Activity {
                 return bindConversationRow(convertView, getItem(position));
             }
         });
-        TextView empty = text(inboxConversations != null && inboxConversations.isEmpty()
-                ? "这里还没有短信\n点右下角开始一段新对话"
-                : "没有找到相关短信", 17, palette.textMuted);
+        TextView empty = text(getString(inboxConversations != null && inboxConversations.isEmpty()
+                ? R.string.inbox_empty
+                : R.string.inbox_search_empty), 17, palette.textMuted);
         empty.setGravity(Gravity.CENTER);
         frame.addView(empty, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -906,7 +915,7 @@ public final class MainActivity extends Activity {
                 dp(18), palette.rippleOnAccent));
         Motion.attachPressScale(compose);
         compose.setElevation(dp(10));
-        compose.setContentDescription("新短信");
+        compose.setContentDescription(getString(R.string.fab_new_message_cd));
         compose.setOnClickListener(v -> {
             Motion.performTick(v);
             showComposer();
@@ -1027,8 +1036,11 @@ public final class MainActivity extends Activity {
 
         String previewText = conversation.origin() == null
                 ? conversation.preview()
-                : (conversation.latestIsOutgoing() ? "通过 " : "来自 ")
-                        + conversation.origin().displayLabel() + " · " + conversation.preview();
+                : getString(
+                        conversation.latestIsOutgoing()
+                                ? R.string.origin_via_preview : R.string.origin_from_preview,
+                        conversation.origin().displayLabel(this),
+                        conversation.preview());
         holder.preview.setText(previewText);
         setInboxTextSize(holder.preview, 15);
         holder.preview.setTextColor(hasUnread ? palette.textSecondary : palette.textMuted);
@@ -1078,7 +1090,8 @@ public final class MainActivity extends Activity {
                     Motion.popIn(holder.unreadPill, 0.72f, 0f);
                 }
             }
-            holder.unreadPill.setContentDescription(unread + " 条未读");
+            holder.unreadPill.setContentDescription(getResources().getQuantityString(
+                    R.plurals.unread_count_cd, unread, unread));
             holder.unreadPill.setVisibility(View.VISIBLE);
         } else {
             holder.unreadPill.setVisibility(View.GONE);
@@ -1194,7 +1207,7 @@ public final class MainActivity extends Activity {
         trashIcon.setColorFilter(palette.danger);
         trashIcon.setContentDescription(null);
         revealContent.addView(trashIcon, new LinearLayout.LayoutParams(dp(20), dp(20)));
-        TextView trashLabel = text("删除", 13, palette.danger);
+        TextView trashLabel = text(getString(R.string.action_delete), 13, palette.danger);
         trashLabel.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         trashLabel.setPadding(dp(4), 0, 0, 0);
         revealContent.addView(trashLabel);
@@ -1241,7 +1254,7 @@ public final class MainActivity extends Activity {
         ImageView icon = new ImageView(this);
         icon.setImageResource(R.drawable.ic_copy_code);
         icon.setColorFilter(palette.verificationText);
-        icon.setContentDescription("复制验证码");
+        icon.setContentDescription(getString(R.string.otp_copy_icon_cd));
         card.addView(icon, new LinearLayout.LayoutParams(dp(16), dp(16)));
         TextView code = text(verification.code(), 16, palette.verificationText);
         code.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
@@ -1250,7 +1263,7 @@ public final class MainActivity extends Activity {
         code.setSingleLine(true);
         code.setPadding(dp(7), 0, 0, 0);
         card.addView(code);
-        TextView copyHint = text("复制", 11, palette.verificationText);
+        TextView copyHint = text(getString(R.string.action_copy), 11, palette.verificationText);
         copyHint.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         copyHint.setPadding(dp(7), 0, 0, 0);
         card.addView(copyHint);
@@ -1258,7 +1271,7 @@ public final class MainActivity extends Activity {
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         params.setMargins(0, dp(5), 0, 0);
         card.setLayoutParams(params);
-        card.setContentDescription("验证短信，验证码 " + verification.code() + "，点按复制");
+        card.setContentDescription(getString(R.string.otp_card_cd, verification.code()));
         card.setOnClickListener(v -> copyVerificationCode(
                 verification.code(), card, ribbon, copyHint));
         if (seenOtpMessageIds.add(messageId)) {
@@ -1276,7 +1289,7 @@ public final class MainActivity extends Activity {
         Motion.performConfirm(feedbackView);
         ribbon.setCopiedState(feedbackView, true);
         if (hintView != null) {
-            hintView.setText("已复制");
+            hintView.setText(R.string.action_copied);
             Motion.animateColor(hintView, "hint_color",
                     hintView.getCurrentTextColor(), palette.success, hintView::setTextColor);
         }
@@ -1285,13 +1298,13 @@ public final class MainActivity extends Activity {
             if (!feedbackView.isAttachedToWindow()) return;
             ribbon.setCopiedState(feedbackView, false);
             if (hintView != null) {
-                hintView.setText("复制");
+                hintView.setText(R.string.action_copy);
                 Motion.animateColor(hintView, "hint_color",
                         hintView.getCurrentTextColor(), palette.verificationText,
                         hintView::setTextColor);
             }
         }, 1400L);
-        Toast.makeText(this, "验证码已复制", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, R.string.otp_copied_toast, Toast.LENGTH_SHORT).show();
     }
 
     private void copyInlineVerificationCode(String code, TextView bubble,
@@ -1304,12 +1317,12 @@ public final class MainActivity extends Activity {
             codeSpan.animateCopiedState(bubble, false);
         }, 900L);
         springCode(bubble, codeSpan);
-        Toast.makeText(this, "验证码已复制", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, R.string.otp_copied_toast, Toast.LENGTH_SHORT).show();
     }
 
     private void putVerificationCodeOnClipboard(String code) {
         ClipboardManager clipboard = getSystemService(ClipboardManager.class);
-        clipboard.setPrimaryClip(CopyOtpReceiver.verificationCodeClip(code));
+        clipboard.setPrimaryClip(CopyOtpReceiver.verificationCodeClip(this, code));
     }
 
     private void updateRootWaveHeight(int bodyDp) {
@@ -1329,8 +1342,8 @@ public final class MainActivity extends Activity {
         activeComposerBody = null;
         activeSendButton = null;
         root.removeAllViews();
-        addConversationHeader("新短信");
-        TextView recipientLabel = text("发送给", 13, palette.textSecondary);
+        addConversationHeader(getString(R.string.composer_title));
+        TextView recipientLabel = text(getString(R.string.composer_to_label), 13, palette.textSecondary);
         recipientLabel.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         recipientLabel.setPadding(dp(4), dp(12), 0, dp(7));
         root.addView(recipientLabel);
@@ -1342,7 +1355,7 @@ public final class MainActivity extends Activity {
         recipient.setBackground(recipientBg);
         EditText address = new EditText(this);
         composerAddressInput = address;
-        address.setHint("输入号码；多个号码用逗号分隔");
+        address.setHint(R.string.composer_recipient_hint);
         setConversationTextSize(address, 16);
         address.setTextColor(palette.textPrimary);
         address.setHintTextColor(palette.textMuted);
@@ -1360,7 +1373,7 @@ public final class MainActivity extends Activity {
         recipient.addView(address, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         Button contacts = new Button(this);
-        contacts.setText("通讯录");
+        contacts.setText(R.string.composer_contacts_button);
         contacts.setTextSize(14);
         contacts.setTextColor(palette.accentText);
         contacts.setAllCaps(false);
@@ -1371,7 +1384,9 @@ public final class MainActivity extends Activity {
             Motion.performTick(v);
             openContactPicker();
         });
-        recipient.addView(contacts, new LinearLayout.LayoutParams(dp(78), dp(38)));
+        contacts.setPadding(dp(12), 0, dp(12), 0);
+        recipient.addView(contacts, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, dp(38)));
         LinearLayout.LayoutParams recipientParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         recipientParams.setMargins(0, 0, 0, dp(16));
@@ -1382,43 +1397,45 @@ public final class MainActivity extends Activity {
 
     private void showInboxMenu(View anchor) {
         PopupMenu menu = new PopupMenu(this, anchor);
-        menu.getMenu().add("胶囊短信").setEnabled(false);
-        menu.getMenu().add("云备份与同步");
-        menu.getMenu().add("回收站");
-        menu.getMenu().add("应用图标");
-        menu.getMenu().add("显示与文字");
-        menu.getMenu().add("高级设置");
-        menu.getMenu().add("收件箱自动更新").setEnabled(false);
+        menu.getMenu().add(0, 0, 0, R.string.app_name).setEnabled(false);
+        menu.getMenu().add(0, MENU_CLOUD_SYNC, 1, R.string.menu_cloud_sync);
+        menu.getMenu().add(0, MENU_TRASH, 2, R.string.menu_trash);
+        menu.getMenu().add(0, MENU_LAUNCHER_ICON, 3, R.string.menu_launcher_icon);
+        menu.getMenu().add(0, MENU_TYPOGRAPHY, 4, R.string.menu_typography);
+        menu.getMenu().add(0, MENU_LANGUAGE, 5, R.string.menu_language);
+        menu.getMenu().add(0, MENU_ADVANCED, 6, R.string.menu_advanced_settings);
+        menu.getMenu().add(0, 0, 7, R.string.menu_inbox_auto_update).setEnabled(false);
         boolean isDefaultSms = isDefaultSmsApp();
         android.view.MenuItem defaultSmsItem = menu.getMenu().add(
-                isDefaultSms ? "默认短信应用：已启用" : "默认短信应用：未启用 · 点按设置");
+                0, MENU_DEFAULT_SMS, 8,
+                isDefaultSms ? R.string.menu_default_sms_enabled : R.string.menu_default_sms_disabled);
         defaultSmsItem.setEnabled(!isDefaultSms);
         menu.setOnMenuItemClickListener(item -> {
-            if (item == defaultSmsItem) {
-                ensureSmsRole();
-                return true;
+            switch (item.getItemId()) {
+                case MENU_DEFAULT_SMS:
+                    ensureSmsRole();
+                    return true;
+                case MENU_CLOUD_SYNC:
+                    startActivity(new Intent(this, CloudSyncActivity.class));
+                    return true;
+                case MENU_TRASH:
+                    showTrash();
+                    return true;
+                case MENU_LAUNCHER_ICON:
+                    showLauncherIconChooser();
+                    return true;
+                case MENU_TYPOGRAPHY:
+                    startActivity(new Intent(this, TypographySettingsActivity.class));
+                    return true;
+                case MENU_LANGUAGE:
+                    AppLanguage.showPickerDialog(this, null);
+                    return true;
+                case MENU_ADVANCED:
+                    startActivity(new Intent(this, AdvancedSettingsActivity.class));
+                    return true;
+                default:
+                    return false;
             }
-            if ("云备份与同步".contentEquals(item.getTitle())) {
-                startActivity(new Intent(this, CloudSyncActivity.class));
-                return true;
-            }
-            if ("回收站".contentEquals(item.getTitle())) {
-                showTrash();
-                return true;
-            }
-            if ("应用图标".contentEquals(item.getTitle())) {
-                showLauncherIconChooser();
-                return true;
-            }
-            if ("显示与文字".contentEquals(item.getTitle())) {
-                startActivity(new Intent(this, TypographySettingsActivity.class));
-                return true;
-            }
-            if ("高级设置".contentEquals(item.getTitle())) {
-                startActivity(new Intent(this, AdvancedSettingsActivity.class));
-                return true;
-            }
-            return false;
         });
         menu.show();
     }
@@ -1429,9 +1446,9 @@ public final class MainActivity extends Activity {
         choices.setOrientation(LinearLayout.VERTICAL);
         choices.setPadding(dp(12), dp(4), dp(12), dp(8));
         AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("应用图标")
+                .setTitle(R.string.menu_launcher_icon)
                 .setView(choices)
-                .setNegativeButton("取消", null)
+                .setNegativeButton(R.string.action_cancel, null)
                 .create();
         for (LauncherIconManager.Style style : LauncherIconManager.Style.values()) {
             choices.addView(launcherIconChoice(style, selected, dialog),
@@ -1446,6 +1463,8 @@ public final class MainActivity extends Activity {
             LauncherIconManager.Style selected,
             AlertDialog dialog) {
         boolean checked = style == selected;
+        String styleTitle = style.title(this);
+        String styleDesc = style.description(this);
         LinearLayout choice = row();
         choice.setPadding(dp(10), dp(8), dp(8), dp(8));
         choice.setBackground(FluidRibbonDrawables.rippleWrap(
@@ -1464,9 +1483,9 @@ public final class MainActivity extends Activity {
         copy.setOrientation(LinearLayout.VERTICAL);
         copy.setGravity(Gravity.CENTER_VERTICAL);
         copy.setPadding(dp(12), 0, dp(4), 0);
-        TextView title = text(style.title, 16, palette.textPrimary);
+        TextView title = text(styleTitle, 16, palette.textPrimary);
         title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        TextView description = text(style.description, 13, palette.textMuted);
+        TextView description = text(styleDesc, 13, palette.textMuted);
         copy.addView(title);
         copy.addView(description);
         choice.addView(copy, new LinearLayout.LayoutParams(0, dp(64), 1));
@@ -1477,14 +1496,15 @@ public final class MainActivity extends Activity {
         radio.setFocusable(false);
         choice.addView(radio, new LinearLayout.LayoutParams(dp(44), dp(62)));
 
-        choice.setContentDescription(style.title + "，" + style.description
-                + (checked ? "，当前使用" : ""));
+        choice.setContentDescription(getString(
+                checked ? R.string.icon_choice_selected_cd : R.string.icon_choice_cd,
+                styleTitle, styleDesc));
         choice.setOnClickListener(v -> {
             Motion.performTick(v);
             if (!checked) {
                 LauncherIconManager.select(this, style);
-                Toast.makeText(this, "已切换为“" + style.title
-                        + "”，桌面可能需要几秒刷新", Toast.LENGTH_LONG).show();
+                Toast.makeText(this, getString(R.string.icon_switched_toast, styleTitle),
+                        Toast.LENGTH_LONG).show();
             }
             dialog.dismiss();
         });
@@ -1619,7 +1639,7 @@ public final class MainActivity extends Activity {
         if (container == null || scroll == null || address == null || address.isBlank()) return;
         SmsModels.Message oldest = loadedMessages.get(0);
         loadingOlderMessages = true;
-        TextView indicator = text("正在加载更早的消息…", 13, palette.textMuted);
+        TextView indicator = text(getString(R.string.conversation_loading_older), 13, palette.textMuted);
         indicator.setGravity(Gravity.CENTER);
         indicator.setPadding(0, dp(6), 0, dp(10));
         olderMessagesIndicator = indicator;
@@ -1645,7 +1665,7 @@ public final class MainActivity extends Activity {
         olderMessagesIndicator = null;
         loadingOlderMessages = false;
         if (page == null) {
-            Toast.makeText(this, "无法加载更早的消息", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, R.string.conversation_load_older_failed, Toast.LENGTH_SHORT).show();
         } else {
             hasOlderMessages = page.size() == MESSAGE_PAGE_SIZE;
             if (!page.isEmpty()) prependMessages(page);
@@ -1860,7 +1880,7 @@ public final class MainActivity extends Activity {
         if (recipients == null || recipients.isEmpty()) return displayName(fallback);
         List<String> names = new ArrayList<>();
         for (String recipient : recipients) names.add(displayName(recipient));
-        return String.join("、", names);
+        return String.join(getString(R.string.list_separator), names);
     }
 
     private void addConversationHeader(String titleText) {
@@ -1873,7 +1893,7 @@ public final class MainActivity extends Activity {
                         palette.searchFill, palette.border, dp(22), dp(1)),
                 dp(22), palette.ripple));
         Motion.attachPressScale(back);
-        back.setContentDescription("返回");
+        back.setContentDescription(getString(R.string.action_back));
         back.setOnClickListener(v -> {
             Motion.performTick(v);
             if (messageSelectionMode) clearMessageSelection();
@@ -1890,7 +1910,7 @@ public final class MainActivity extends Activity {
                         palette.searchFill, palette.border, dp(22), dp(1)),
                 dp(22), palette.ripple));
         Motion.attachPressScale(select);
-        select.setContentDescription("选择短信");
+        select.setContentDescription(getString(R.string.conversation_select_cd));
         select.setOnClickListener(v -> {
             Motion.performTick(v);
             messageSelectionMode = !messageSelectionMode;
@@ -1918,7 +1938,8 @@ public final class MainActivity extends Activity {
         selTitle.setTextSizeSp(typography.conversationScaledSp(20));
         selTitle.setTextColor(palette.textPrimary);
         selTitle.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        selTitle.setInitialValue(0, "已选择 0 条");
+        selTitle.setInitialValue(0, getResources().getQuantityString(
+                R.plurals.selected_messages_count, 0, 0));
         selTitle.setVisibility(View.GONE);
         titleHost.addView(selTitle, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -1933,7 +1954,7 @@ public final class MainActivity extends Activity {
         delete.setBackground(FluidRibbonDrawables.rippleWrap(
                 rounded(palette.dangerSurface, 22), dp(22), palette.ripple));
         Motion.attachPressScale(delete);
-        delete.setContentDescription("删除所选短信");
+        delete.setContentDescription(getString(R.string.conversation_delete_selected_cd));
         delete.setVisibility(View.GONE);
         delete.setOnClickListener(v -> {
             Motion.performTick(v);
@@ -1980,7 +2001,7 @@ public final class MainActivity extends Activity {
                 FluidRibbonDrawables.borderedCard(palette.surface, palette.border, dp(22), dp(1)),
                 dp(22), palette.ripple));
         Motion.attachPressScale(attach);
-        attach.setContentDescription("添加图片、视频或音频");
+        attach.setContentDescription(getString(R.string.composer_attach_cd));
         attach.setOnClickListener(v -> {
             Motion.performTick(v);
             openAttachmentPicker();
@@ -1990,7 +2011,7 @@ public final class MainActivity extends Activity {
         composer.addView(attach, attachParams);
         EditText body = new EditText(this);
         activeComposerBody = body;
-        body.setHint("输入短信…");
+        body.setHint(R.string.composer_body_hint);
         body.setMinHeight(dp(48));
         body.setMaxLines(5);
         setConversationTextSize(body, 16);
@@ -2041,7 +2062,7 @@ public final class MainActivity extends Activity {
                 FluidRibbonDrawables.gradientPill(palette.accent, palette.accentEnd, dp(24)),
                 dp(24), palette.rippleOnAccent));
         Motion.attachPressScale(send);
-        send.setContentDescription("发送");
+        send.setContentDescription(getString(R.string.action_send));
         send.setOnClickListener(v -> {
             String address = addressInput == null ? currentAddress : addressInput.getText().toString().trim();
             String message = body.getText().toString().trim();
@@ -2052,7 +2073,7 @@ public final class MainActivity extends Activity {
             boolean useMms = !sendRemotely && (!pendingAttachments.isEmpty() || recipients.size() > 1);
             if (recipients.isEmpty() || (message.isBlank() && pendingAttachments.isEmpty())) {
                 Motion.performTick(v);
-                Toast.makeText(this, "请填写收件人和消息内容", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, R.string.composer_missing_fields_toast, Toast.LENGTH_SHORT).show();
                 return;
             }
             Motion.performConfirm(v);
@@ -2063,14 +2084,18 @@ public final class MainActivity extends Activity {
                         (success, error) -> runOnUiThread(() -> {
                             send.setEnabled(true);
                             if (error != null || !Boolean.TRUE.equals(success)) {
-                                Toast.makeText(this, error == null ? "远端发送失败"
-                                        : error.getMessage(), Toast.LENGTH_LONG).show();
+                                Toast.makeText(this, error == null
+                                                ? getString(R.string.composer_remote_send_failed)
+                                                : error.getMessage(),
+                                        Toast.LENGTH_LONG).show();
                                 return;
                             }
                             body.setText("");
                             updateSendReady();
-                            Toast.makeText(this, "已交给 " + remoteRoute.displayLabel()
-                                    + " 发送", Toast.LENGTH_SHORT).show();
+                            Toast.makeText(this, getString(
+                                            R.string.composer_remote_sent_toast,
+                                            remoteRoute.displayLabel(this)),
+                                    Toast.LENGTH_SHORT).show();
                             CloudSyncScheduler.scheduleImmediate(this);
                         }));
                 return;
@@ -2127,13 +2152,18 @@ public final class MainActivity extends Activity {
             return;
         }
         simSelector.setVisibility(View.VISIBLE);
-        TextView simLabel = text("发送线路", 13, palette.textSecondary);
+        TextView simLabel = text(getString(R.string.composer_route_label), 13, palette.textSecondary);
         simLabel.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        simSelector.addView(simLabel, new LinearLayout.LayoutParams(dp(64), dp(44)));
+        simLabel.setGravity(Gravity.CENTER_VERTICAL);
+        simLabel.setPadding(0, 0, dp(8), 0);
+        simSelector.addView(simLabel, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, dp(44)));
 
         if (hasRemote) {
             CloudMessageOriginStore.Origin remoteRoute = currentRemoteOrigin;
-            TextView route = text("远端\n" + remoteRoute.displayLabel(), 11, palette.textSecondary);
+            TextView route = text(
+                    getString(R.string.composer_remote_route, remoteRoute.displayLabel(this)),
+                    11, palette.textSecondary);
             route.setGravity(Gravity.CENTER);
             route.setMaxLines(2);
             route.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -2181,8 +2211,10 @@ public final class MainActivity extends Activity {
         GradientDrawable fill = rounded(selected ? palette.violet : palette.surfaceMuted, 16);
         view.setBackground(FluidRibbonDrawables.rippleWrap(
                 fill, dp(16), selected ? palette.rippleOnAccent : palette.ripple));
-        view.setContentDescription("远端发送线路，" + remoteRoute.displayLabel()
-                + (selected ? "，已选择" : "，点按切换"));
+        view.setContentDescription(getString(
+                selected ? R.string.composer_remote_route_selected_cd
+                        : R.string.composer_remote_route_unselected_cd,
+                remoteRoute.displayLabel(this)));
     }
 
     private void scrollConversationToBottom() {
@@ -2265,9 +2297,10 @@ public final class MainActivity extends Activity {
             stack.addView(attachmentView(message, attachment));
         }
         if (message.origin() != null) {
-            TextView origin = conversationText((outgoing ? "通过 " : "来自 ")
-                            + message.origin().displayLabel(), 11,
-                    palette.textMuted);
+            TextView origin = conversationText(
+                    getString(outgoing ? R.string.origin_via_bubble : R.string.origin_from_bubble,
+                            message.origin().displayLabel(this)),
+                    11, palette.textMuted);
             origin.setPadding(dp(5), dp(2), dp(5), 0);
             stack.addView(origin);
         }
@@ -2297,7 +2330,7 @@ public final class MainActivity extends Activity {
             image.setOutlineProvider(ViewOutlineProvider.BACKGROUND);
             image.setBackground(rounded(palette.surfaceMuted, 16));
             Motion.attachPressScale(image);
-            image.setContentDescription("图片附件 " + attachment.name());
+            image.setContentDescription(getString(R.string.mms_image_attachment_cd, attachment.name()));
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(210), dp(150));
             params.setMargins(0, dp(4), 0, dp(2));
             image.setLayoutParams(params);
@@ -2323,7 +2356,8 @@ public final class MainActivity extends Activity {
             });
             return image;
         }
-        String kind = attachment.isVideo() ? "视频" : attachment.isAudio() ? "音频" : "附件";
+        String kind = getString(attachment.isVideo() ? R.string.mms_kind_video
+                : attachment.isAudio() ? R.string.mms_kind_audio : R.string.mms_kind_attachment);
         TextView file = conversationText(kind + " · " + attachment.name(), 14,
                 message.isOutgoing() ? Color.WHITE : palette.textPrimary);
         file.setPadding(dp(14), dp(12), dp(14), dp(12));
@@ -2362,15 +2396,15 @@ public final class MainActivity extends Activity {
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             startActivity(open);
         } catch (RuntimeException error) {
-            Toast.makeText(this, "没有可打开此附件的应用", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, R.string.mms_no_viewer_toast, Toast.LENGTH_SHORT).show();
         }
     }
 
     private String deliveryLabel(SmsModels.Message.Delivery delivery) {
-        if (delivery == SmsModels.Message.Delivery.SENDING) return "发送中";
-        if (delivery == SmsModels.Message.Delivery.DELIVERED) return "已送达";
-        if (delivery == SmsModels.Message.Delivery.FAILED) return "发送失败";
-        return "已发送";
+        if (delivery == SmsModels.Message.Delivery.SENDING) return getString(R.string.delivery_sending);
+        if (delivery == SmsModels.Message.Delivery.DELIVERED) return getString(R.string.delivery_delivered);
+        if (delivery == SmsModels.Message.Delivery.FAILED) return getString(R.string.delivery_failed);
+        return getString(R.string.delivery_sent);
     }
 
     private boolean sameOrigin(
@@ -2475,19 +2509,20 @@ public final class MainActivity extends Activity {
         String url = rawUrl.matches("(?i)^[a-z][a-z0-9+.-]*://.*")
                 ? rawUrl : "https://" + rawUrl;
         PopupMenu menu = new PopupMenu(this, anchor, Gravity.END);
-        menu.getMenu().add("浏览器打开");
-        menu.getMenu().add("复制链接");
+        menu.getMenu().add(0, MENU_LINK_OPEN, 0, R.string.link_open_browser);
+        menu.getMenu().add(0, MENU_LINK_COPY, 1, R.string.link_copy);
         menu.setOnMenuItemClickListener(item -> {
-            if ("浏览器打开".contentEquals(item.getTitle())) {
+            if (item.getItemId() == MENU_LINK_OPEN) {
                 try {
                     startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
                 } catch (RuntimeException error) {
-                    Toast.makeText(this, "没有可打开此链接的应用", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, R.string.link_no_app_toast, Toast.LENGTH_SHORT).show();
                 }
             } else {
                 ClipboardManager clipboard = getSystemService(ClipboardManager.class);
-                clipboard.setPrimaryClip(ClipData.newPlainText("链接", rawUrl));
-                Toast.makeText(this, "链接已复制", Toast.LENGTH_SHORT).show();
+                clipboard.setPrimaryClip(ClipData.newPlainText(
+                        getString(R.string.link_clip_label), rawUrl));
+                Toast.makeText(this, R.string.link_copied_toast, Toast.LENGTH_SHORT).show();
             }
             return true;
         });
@@ -2580,11 +2615,13 @@ public final class MainActivity extends Activity {
                 conversationTitle.setVisibility(View.GONE);
                 conversationSelectionTitle.setVisibility(View.VISIBLE);
                 int count = selectedMessageIds.size();
+                String selectedLabel = getResources().getQuantityString(
+                        R.plurals.selected_messages_count, count, count);
                 if (justEntered) {
-                    conversationSelectionTitle.setInitialValue(count, "已选择 " + count + " 条");
+                    conversationSelectionTitle.setInitialValue(count, selectedLabel);
                     Motion.popIn(conversationSelectionTitle, 0.96f, 0f);
                 } else {
-                    conversationSelectionTitle.setValue(count, "已选择 " + count + " 条", true);
+                    conversationSelectionTitle.setValue(count, selectedLabel, true);
                 }
             } else {
                 conversationSelectionTitle.setVisibility(View.GONE);
@@ -2598,7 +2635,8 @@ public final class MainActivity extends Activity {
             Motion.animateColor(conversationSelect, "sel_icon",
                     conversationSelect.getCurrentTextColor(), targetColor,
                     conversationSelect::setTextColor);
-            conversationSelect.setContentDescription(messageSelectionMode ? "退出选择" : "选择短信");
+            conversationSelect.setContentDescription(getString(messageSelectionMode
+                    ? R.string.conversation_exit_select_cd : R.string.conversation_select_cd));
         }
         if (conversationDelete != null) {
             boolean shouldShow = !selectedMessageIds.isEmpty();
@@ -2645,8 +2683,9 @@ public final class MainActivity extends Activity {
             bg.setColor(targetColor);
         }
         row.setTag(targetColor);
-        row.setContentDescription(selected ? "已选择的短信"
-                : messageSelectionMode ? "短信，点按可选择" : "短信，长按可选择文字");
+        row.setContentDescription(getString(selected ? R.string.message_row_selected_cd
+                : messageSelectionMode ? R.string.message_row_selectable_cd
+                        : R.string.message_row_normal_cd));
     }
 
     private void clearMessageSelection() {
@@ -2661,12 +2700,13 @@ public final class MainActivity extends Activity {
         boolean includesMms = false;
         for (long id : selectedMessageIds) if (id < 0) includesMms = true;
         new AlertDialog.Builder(this)
-                .setTitle("移到回收站？")
-                .setMessage("已选择 " + count + " 条消息。"
-                        + (includesMms ? "普通短信可从回收站恢复；彩信及其附件将永久删除。"
-                                : "删除后仍可在回收站恢复。"))
-                .setNegativeButton("取消", null)
-                .setPositiveButton("移到回收站", (dialog, which) -> moveSelectedMessagesToTrash())
+                .setTitle(R.string.trash_confirm_title)
+                .setMessage(getResources().getQuantityString(
+                        includesMms ? R.plurals.trash_confirm_selected_with_mms
+                                : R.plurals.trash_confirm_selected_sms,
+                        count, count))
+                .setNegativeButton(R.string.action_cancel, null)
+                .setPositiveButton(R.string.trash_action_move, (dialog, which) -> moveSelectedMessagesToTrash())
                 .show();
     }
 
@@ -2685,7 +2725,9 @@ public final class MainActivity extends Activity {
             runOnUiThread(() -> {
                 selectedMessageIds.clear();
                 Toast.makeText(this, moved == ids.size()
-                        ? "已移到回收站" : "已移动 " + moved + " 条，部分短信删除失败",
+                                ? getString(R.string.trash_moved_toast)
+                                : getResources().getQuantityString(
+                                        R.plurals.trash_moved_partial, moved, moved),
                         Toast.LENGTH_SHORT).show();
                 if (remaining.isEmpty()) showInbox(); else showConversation(address);
             });
@@ -2697,10 +2739,10 @@ public final class MainActivity extends Activity {
         String title = conversationDisplayTitle(conversation.recipients(), conversation.address());
         boolean[] confirmed = {false};
         AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("删除与“" + title + "”的会话？")
-                .setMessage("普通短信会移到回收站；彩信及其附件将永久删除。")
-                .setNegativeButton("取消", null)
-                .setPositiveButton("移到回收站", (d, which) -> {
+                .setTitle(getString(R.string.trash_conversation_title, title))
+                .setMessage(R.string.trash_conversation_message)
+                .setNegativeButton(R.string.action_cancel, null)
+                .setPositiveButton(R.string.trash_action_move, (d, which) -> {
                     confirmed[0] = true;
                     io.execute(() -> {
                         int moved = new SmsRepository(this)
@@ -2712,7 +2754,8 @@ public final class MainActivity extends Activity {
                         cachedInboxViews.clear();
                         runOnUiThread(() -> {
                             Toast.makeText(this, moved > 0
-                                    ? "会话已移到回收站" : "删除失败",
+                                            ? R.string.trash_conversation_moved_toast
+                                            : R.string.trash_delete_failed_toast,
                                     Toast.LENGTH_SHORT).show();
                             showInbox();
                         });
@@ -2749,13 +2792,13 @@ public final class MainActivity extends Activity {
                         palette.searchFill, palette.border, dp(22), dp(1)),
                 dp(22), palette.ripple));
         Motion.attachPressScale(back);
-        back.setContentDescription("返回收件箱");
+        back.setContentDescription(getString(R.string.trash_back_cd));
         back.setOnClickListener(v -> {
             Motion.performTick(v);
             showInbox();
         });
         header.addView(back, new LinearLayout.LayoutParams(dp(44), dp(44)));
-        TextView title = text("回收站", 21, palette.textPrimary);
+        TextView title = text(getString(R.string.trash_title), 21, palette.textPrimary);
         title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         title.setGravity(Gravity.CENTER_VERTICAL);
         title.setPadding(dp(14), 0, 0, 0);
@@ -2768,7 +2811,7 @@ public final class MainActivity extends Activity {
                         palette.searchFill, palette.border, dp(22), dp(1)),
                 dp(22), palette.ripple));
         Motion.attachPressScale(settings);
-        settings.setContentDescription("回收站设置");
+        settings.setContentDescription(getString(R.string.trash_settings_cd));
         settings.setOnClickListener(v -> {
             Motion.performTick(v);
             showTrashSettings();
@@ -2776,7 +2819,7 @@ public final class MainActivity extends Activity {
         header.addView(settings, new LinearLayout.LayoutParams(dp(44), dp(44)));
         root.addView(header);
 
-        TextView summary = text("正在读取回收站…", 13, palette.textMuted);
+        TextView summary = text(getString(R.string.trash_loading_summary), 13, palette.textMuted);
         summary.setPadding(dp(4), 0, 0, dp(10));
         root.addView(summary);
 
@@ -2796,7 +2839,7 @@ public final class MainActivity extends Activity {
         list.setDivider(null);
         list.setSelector(android.R.color.transparent);
         list.setAdapter(adapter);
-        TextView empty = text("正在加载…", 17, palette.textMuted);
+        TextView empty = text(getString(R.string.trash_loading_empty), 17, palette.textMuted);
         empty.setGravity(Gravity.CENTER);
         FrameLayout content = new FrameLayout(this);
         content.addView(empty, new FrameLayout.LayoutParams(
@@ -2814,9 +2857,11 @@ public final class MainActivity extends Activity {
             List<TrashStore.Entry> loaded = store.all();
             runOnUiThread(() -> {
                 if (!showingTrash || isFinishing() || isDestroyed()) return;
-                summary.setText(retention == 0 ? "短信将一直保留，直到手动永久删除"
-                        : "已删除短信保留 " + retention + " 天，过期后自动清理");
-                empty.setText("回收站是空的\n删除的短信会暂存在这里");
+                summary.setText(retention == 0
+                        ? getString(R.string.trash_retention_forever)
+                        : getResources().getQuantityString(
+                                R.plurals.trash_retention_summary, retention, retention));
+                empty.setText(R.string.trash_empty);
                 entries.clear();
                 entries.addAll(loaded);
                 adapter.notifyDataSetChanged();
@@ -2864,7 +2909,7 @@ public final class MainActivity extends Activity {
             row.addView(address);
             row.addView(body);
             row.addView(meta);
-            row.setContentDescription("回收站短信，点击可恢复或永久删除");
+            row.setContentDescription(getString(R.string.trash_row_cd));
             LinearLayout wrapper = new LinearLayout(this);
             wrapper.setPadding(0, dp(5), 0, dp(5));
             wrapper.addView(row, new LinearLayout.LayoutParams(
@@ -2876,11 +2921,16 @@ public final class MainActivity extends Activity {
             });
         }
         holder.bound = entry;
-        holder.address.setText((entry.isOutgoing() ? "发送给 " : "来自 ")
-                + displayName(entry.address()));
+        String resolvedAddress = entry.address() == null || entry.address().isBlank()
+                ? getString(R.string.unknown_number) : displayName(entry.address());
+        holder.address.setText(getString(
+                entry.isOutgoing() ? R.string.trash_row_to : R.string.trash_row_from,
+                resolvedAddress));
         holder.body.setText(entry.body());
-        String metaText = DateFormat.format("M月d日 HH:mm", entry.date()).toString()
-                + "  ·  点击管理";
+        String formattedDate = DateUtils.formatDateTime(
+                this, entry.date(),
+                DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_ABBREV_MONTH | DateUtils.FORMAT_SHOW_TIME);
+        String metaText = getString(R.string.trash_row_meta, formattedDate);
         Integer slot = subscriptionSlots.get(entry.subscriptionId());
         if (slot != null) metaText += "  ·  SIM " + slot;
         holder.meta.setText(metaText);
@@ -2888,13 +2938,18 @@ public final class MainActivity extends Activity {
     }
 
     private void showTrashEntryOptions(TrashStore.Entry entry) {
+        String title = entry.address() == null || entry.address().isBlank()
+                ? getString(R.string.unknown_number) : displayName(entry.address());
         new AlertDialog.Builder(this)
-                .setTitle(entry.address())
-                .setItems(new String[]{"恢复短信", "永久删除"}, (dialog, which) -> {
+                .setTitle(title)
+                .setItems(new String[]{
+                        getString(R.string.trash_action_restore),
+                        getString(R.string.trash_action_permanent_delete)
+                }, (dialog, which) -> {
                     if (which == 0) restoreTrashEntry(entry);
                     else confirmPermanentlyDelete(entry);
                 })
-                .setNegativeButton("取消", null)
+                .setNegativeButton(R.string.action_cancel, null)
                 .show();
     }
 
@@ -2910,7 +2965,9 @@ public final class MainActivity extends Activity {
             inboxConversations = null;
             cachedInboxViews.clear();
             runOnUiThread(() -> {
-                Toast.makeText(this, restored ? "短信已恢复" : "恢复失败",
+                Toast.makeText(this, restored
+                                ? R.string.trash_restored_toast
+                                : R.string.trash_restore_failed_toast,
                         Toast.LENGTH_SHORT).show();
                 showTrash();
             });
@@ -2919,10 +2976,10 @@ public final class MainActivity extends Activity {
 
     private void confirmPermanentlyDelete(TrashStore.Entry entry) {
         new AlertDialog.Builder(this)
-                .setTitle("永久删除这条短信？")
-                .setMessage("永久删除后无法恢复。")
-                .setNegativeButton("取消", null)
-                .setPositiveButton("永久删除", (dialog, which) -> io.execute(() -> {
+                .setTitle(R.string.trash_permanent_delete_title)
+                .setMessage(R.string.trash_permanent_delete_message)
+                .setNegativeButton(R.string.action_cancel, null)
+                .setPositiveButton(R.string.trash_action_permanent_delete, (dialog, which) -> io.execute(() -> {
                     new TrashStore(this).remove(entry.trashId());
                     runOnUiThread(() -> {
                         if (showingTrash && !isFinishing() && !isDestroyed()) showTrash();
@@ -2933,15 +2990,20 @@ public final class MainActivity extends Activity {
 
     private void showTrashSettings() {
         int[] days = {7, 30, 90, 0};
-        String[] labels = {"7 天", "30 天（默认）", "90 天", "永久保留"};
+        String[] labels = {
+                getResources().getQuantityString(R.plurals.trash_retention_days_option, 7, 7),
+                getResources().getQuantityString(R.plurals.trash_retention_days_default, 30, 30),
+                getResources().getQuantityString(R.plurals.trash_retention_days_option, 90, 90),
+                getString(R.string.trash_retention_forever_option)
+        };
         int current = new TrashStore(this).retentionDays();
         int selected = 1;
         for (int i = 0; i < days.length; i++) if (days[i] == current) selected = i;
         AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("短信保留时间")
+                .setTitle(R.string.trash_retention_dialog_title)
                 .setSingleChoiceItems(labels, selected, null)
-                .setNegativeButton("取消", null)
-                .setPositiveButton("保存", null)
+                .setNegativeButton(R.string.action_cancel, null)
+                .setPositiveButton(R.string.action_save, null)
                 .create();
         dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
                 .setOnClickListener(v -> {
@@ -3024,11 +3086,14 @@ public final class MainActivity extends Activity {
 
     private String inboxTime(long timestamp) {
         long now = System.currentTimeMillis();
-        if (DateUtils.isToday(timestamp)) return DateFormat.format("h:mm a", timestamp).toString();
+        if (DateUtils.isToday(timestamp)) {
+            return DateFormat.getTimeFormat(this).format(new java.util.Date(timestamp));
+        }
         if (now - timestamp < DateUtils.WEEK_IN_MILLIS) {
             return DateFormat.format("EEE", timestamp).toString();
         }
-        return DateFormat.format("M/d", timestamp).toString();
+        String pattern = DateFormat.getBestDateTimePattern(Locale.getDefault(), "Md");
+        return DateFormat.format(pattern, timestamp).toString();
     }
 
     private void refreshInboxFromProvider() {
@@ -3130,7 +3195,11 @@ public final class MainActivity extends Activity {
                     if (!cursor.isNull(1)) size = cursor.getLong(1);
                 }
             } catch (RuntimeException ignored) {}
-            SmsModels.Attachment attachment = new SmsModels.Attachment(uri, mime, name, size);
+            SmsModels.Attachment attachment = new SmsModels.Attachment(
+                    uri, mime,
+                    name == null || name.isBlank()
+                            ? getString(R.string.mms_attachment_default_name) : name,
+                    size);
             boolean duplicate = false;
             for (SmsModels.Attachment existing : pendingAttachments) {
                 if (existing.uri().equals(uri)) duplicate = true;
@@ -3139,7 +3208,7 @@ public final class MainActivity extends Activity {
         }
         updateAttachmentSummary();
         if (values.size() > 10) {
-            Toast.makeText(this, "每条彩信最多选择 10 个附件", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, R.string.mms_max_attachments_toast, Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -3160,7 +3229,9 @@ public final class MainActivity extends Activity {
             } else {
                 attachmentSummary.setVisibility(View.GONE);
             }
-            if (attachmentButton != null) attachmentButton.setContentDescription("添加图片、视频或音频");
+            if (attachmentButton != null) {
+                attachmentButton.setContentDescription(getString(R.string.composer_attach_cd));
+            }
             updateSendReady();
             return;
         }
@@ -3174,14 +3245,20 @@ public final class MainActivity extends Activity {
                 ? String.format(Locale.getDefault(), "%.1f MB", total / 1048576f)
                 : Math.max(1L, total / 1024L) + " KB";
         boolean wasHidden = attachmentSummary.getVisibility() != View.VISIBLE;
-        attachmentSummary.setText(pendingAttachments.size() + " 个附件 · " + size
-                + "\n" + String.join("、", names) + "\n点按移除全部");
+        int count = pendingAttachments.size();
+        String countLabel = getResources().getQuantityString(
+                R.plurals.mms_attachment_count, count, count);
+        attachmentSummary.setText(getString(
+                R.string.mms_attachments_summary_format,
+                countLabel, size, String.join(getString(R.string.list_separator), names)));
         attachmentSummary.setVisibility(View.VISIBLE);
         if (wasHidden) {
             Motion.popIn(attachmentSummary, 0.95f, dp(6));
         }
-        if (attachmentButton != null) attachmentButton.setContentDescription(
-                "已选择 " + pendingAttachments.size() + " 个附件，继续添加");
+        if (attachmentButton != null) {
+            attachmentButton.setContentDescription(getResources().getQuantityString(
+                    R.plurals.mms_attachments_add_more_cd, count, count));
+        }
         updateSendReady();
     }
 
@@ -3209,10 +3286,10 @@ public final class MainActivity extends Activity {
                 composerAddressInput.setText(number);
                 composerAddressInput.setSelection(number == null ? 0 : number.length());
                 if (name != null && !name.isBlank()) composerAddressInput.setContentDescription(
-                        "收件人 " + name + " " + number);
+                        getString(R.string.composer_recipient_contact_cd, name, number));
             }
         } catch (SecurityException ignored) {
-            Toast.makeText(this, "需要通讯录权限", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, R.string.permission_contacts_required, Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -3250,8 +3327,10 @@ public final class MainActivity extends Activity {
         } else {
             card.setTextColor(targetText);
         }
-        card.setContentDescription("SIM " + choice.slot + "，" + choice.number
-                + (selected ? "，已选择" : ""));
+        card.setContentDescription(getString(
+                selected ? R.string.composer_sim_choice_selected_cd
+                        : R.string.composer_sim_choice_cd,
+                choice.slot, choice.number));
     }
 
     static String resolveSimLabel(

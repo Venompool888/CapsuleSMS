@@ -2,7 +2,6 @@ package io.github.venompool888.capsulesms.sync;
 
 import android.Manifest;
 import android.app.Notification;
-import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.ContentUris;
@@ -17,6 +16,7 @@ import android.telephony.SubscriptionInfo;
 import android.telephony.SubscriptionManager;
 import android.util.Log;
 
+import io.github.venompool888.capsulesms.NotificationChannels;
 import io.github.venompool888.capsulesms.R;
 import io.github.venompool888.capsulesms.sms.CloudMessageOriginStore;
 import io.github.venompool888.capsulesms.sms.SmsDeliverReceiver;
@@ -46,7 +46,6 @@ public final class CloudSyncEngine {
     private static final String PROCESSED_PREFS = "cloud_sync_processed";
     private static final String PROCESSED_KEY = "event_ids";
     private static final String REMOTE_SEND_PROCESSED_KEY = "remote_send_event_ids";
-    private static final String AUDIT_CHANNEL_ID = "remote_send_audit";
     private static final int AUDIT_NOTIFICATION_NAMESPACE = 0x20000000;
     // A remote send is only carried out shortly after it was asked for, never days later when
     // the SIM comes back. Generous enough for clock differences between the two phones.
@@ -123,7 +122,7 @@ public final class CloudSyncEngine {
     public static DeviceState connect(
             Context context, String rawServer, String username, String password,
             String enrollmentCode) throws Exception {
-        String server = CloudSyncApi.normalizeServerForRuntime(rawServer);
+        String server = CloudSyncApi.normalizeServerForRuntime(context, rawServer);
         JSONObject request = new JSONObject()
                 .put("deviceName", Build.MANUFACTURER + " " + Build.MODEL)
                 .put("platform", "android-" + Build.VERSION.RELEASE)
@@ -134,7 +133,7 @@ public final class CloudSyncEngine {
             request.put("username", username == null ? "" : username.trim());
             request.put("password", password == null ? "" : password);
         }
-        JSONObject response = CloudSyncApi.connect(server, request);
+        JSONObject response = CloudSyncApi.connect(context, server, request);
         CloudSyncConfig config = new CloudSyncConfig(context);
         config.storeConnection(
                 server, response.getString("deviceId"), response.getString("deviceToken"),
@@ -147,17 +146,21 @@ public final class CloudSyncEngine {
 
     public static DeviceState getDeviceState(Context context) throws Exception {
         CloudSyncConfig config = connectedConfig(context);
-        return parseState(CloudSyncApi.get(config, "/api/v1/devices"));
+        return parseState(context, CloudSyncApi.get(config, "/api/v1/devices"));
     }
 
     static DeviceState updateRoute(Context context, String deviceId, boolean push, boolean enabled)
             throws Exception {
         DeviceState current = getDeviceState(context);
         Device peer = current.devices.stream().filter(device -> device.id.equals(deviceId))
-                .findFirst().orElseThrow(() -> new IllegalStateException("设备已不在当前账号中"));
+                .findFirst().orElseThrow(() -> new IllegalStateException(
+                        context.getString(R.string.cloud_error_device_missing)));
         Set<String> routes = push ? current.pushTo : current.receiveFrom;
         if (enabled) {
-            if (!push && peer.isReceiveOnly()) throw new IllegalArgumentException("流体胶囊只接收短信");
+            if (!push && peer.isReceiveOnly()) {
+                throw new IllegalArgumentException(
+                        context.getString(R.string.cloud_error_fluid_receive_only));
+            }
             routes.add(deviceId);
         } else {
             routes.remove(deviceId);
@@ -177,11 +180,16 @@ public final class CloudSyncEngine {
             Context context, String deviceId, boolean enabled) throws Exception {
         DeviceState current = getDeviceState(context);
         Device peer = current.devices.stream().filter(device -> device.id.equals(deviceId))
-                .findFirst().orElseThrow(() -> new IllegalStateException("设备已不在当前账号中"));
+                .findFirst().orElseThrow(() -> new IllegalStateException(
+                        context.getString(R.string.cloud_error_device_missing)));
         if (enabled) {
-            if (peer.isReceiveOnly()) throw new IllegalArgumentException("流体胶囊不能代发短信");
+            if (peer.isReceiveOnly()) {
+                throw new IllegalArgumentException(
+                        context.getString(R.string.cloud_error_fluid_no_remote_send));
+            }
             if (!current.pushTo.contains(deviceId)) {
-                throw new IllegalStateException("请先开启“把我的短信推送到这台设备”");
+                throw new IllegalStateException(
+                        context.getString(R.string.cloud_error_push_required_for_remote));
             }
             current.allowRemoteSendFrom.add(deviceId);
         } else {
@@ -209,7 +217,7 @@ public final class CloudSyncEngine {
                 .put("pushTo", new JSONArray(pushTo))
                 .put("receiveFrom", new JSONArray(receiveFrom))
                 .put("allowRemoteSendFrom", new JSONArray(sanitizedAllow));
-        DeviceState state = parseState(CloudSyncApi.put(config, "/api/v1/sync-routes", body));
+        DeviceState state = parseState(context, CloudSyncApi.put(config, "/api/v1/sync-routes", body));
         CloudSyncScheduler.scheduleImmediate(context);
         CloudSyncScheduler.startRealtime(context);
         return state;
@@ -268,7 +276,8 @@ public final class CloudSyncEngine {
                         event.optInt("subscriptionId", -1), event.getInt("type"));
                 uploaded++;
             } catch (CloudSyncApi.RejectedEnvelopeException error) {
-                config.recordError(CloudSyncConfig.UPLOAD, "同步短信已跳过：" + error.getMessage());
+                config.recordError(CloudSyncConfig.UPLOAD,
+                        context.getString(R.string.cloud_error_upload_skipped, error.getMessage()));
             }
             CloudSyncOutbox.remove(context, eventId);
         }
@@ -286,7 +295,8 @@ public final class CloudSyncEngine {
             if (device.isReceiveOnly() && type != Telephony.Sms.MESSAGE_TYPE_INBOX) continue;
             if (!CloudCrypto.isUsablePublicKey(device.publicKey)) {
                 // One device without a usable key must not hold up the whole outbox.
-                config.recordError(CloudSyncConfig.UPLOAD, "设备“" + device.name + "”没有可用的加密公钥，已跳过，请重新连接该设备");
+                config.recordError(CloudSyncConfig.UPLOAD,
+                        context.getString(R.string.cloud_error_peer_no_usable_key, device.name));
                 continue;
             }
             try {
@@ -308,7 +318,7 @@ public final class CloudSyncEngine {
         LineIdentity line = resolveLineIdentity(context, subscriptionId);
         if (line.number != null) payload.put("lineNumber", line.number);
         if (line.simSlot > 0) payload.put("simSlot", line.simSlot);
-        JSONObject envelope = CloudCrypto.encrypt(eventId, payload, targets);
+        JSONObject envelope = CloudCrypto.encrypt(context, eventId, payload, targets);
         JSONObject response = CloudSyncApi.postMessage(config,
                 new JSONObject().put("eventId", eventId).put("envelope", envelope));
         return response.optJSONArray("acceptedTargets") == null
@@ -363,10 +373,12 @@ public final class CloudSyncEngine {
                     String[] kind = {null};
                     try {
                         if (completeDelivery(
+                                context,
                                 () -> kind[0] = applyDelivery(
                                         context, config, keys, state, devices, message,
                                         notifications, duplicates, timings),
-                                reason -> config.recordError(CloudSyncConfig.PULL, "跳过同步消息 #" + deliveryId + "：" + reason),
+                                reason -> config.recordError(CloudSyncConfig.PULL,
+                                        context.getString(R.string.cloud_error_pull_skipped, deliveryId, reason)),
                                 () -> {
                                     long remembered = System.nanoTime();
                                     addProcessed(processed, eventId);
@@ -389,7 +401,8 @@ public final class CloudSyncEngine {
                     } catch (RetryLaterException error) {
                         // Leave it unacknowledged for the next pull, but keep going so later
                         // messages are not stuck behind it.
-                        config.recordError(CloudSyncConfig.PULL, "同步消息 #" + deliveryId + " 稍后重试：" + error.getMessage());
+                        config.recordError(CloudSyncConfig.PULL,
+                                context.getString(R.string.cloud_error_pull_retry, deliveryId, error.getMessage()));
                         deferred = error;
                     }
                 }
@@ -431,6 +444,12 @@ public final class CloudSyncEngine {
     static boolean completeDelivery(
             DeliveryAction apply, Consumer<String> recordError, DeliveryAction markProcessedAndAck)
             throws Exception {
+        return completeDelivery(null, apply, recordError, markProcessedAndAck);
+    }
+
+    static boolean completeDelivery(
+            Context context, DeliveryAction apply, Consumer<String> recordError,
+            DeliveryAction markProcessedAndAck) throws Exception {
         boolean applied = false;
         try {
             apply.run();
@@ -438,7 +457,8 @@ public final class CloudSyncEngine {
         } catch (CloudCrypto.InvalidEnvelopeException | InvalidPayloadException error) {
             recordError.accept(error.getMessage());
         } catch (JSONException error) {
-            recordError.accept("信封或短信格式无效");
+            recordError.accept(str(context, R.string.cloud_error_invalid_format,
+                    "Invalid envelope or SMS format"));
         }
         markProcessedAndAck.run();
         return applied;
@@ -446,50 +466,78 @@ public final class CloudSyncEngine {
 
     static void verifyIncomingSourceAllowed(DeviceState state, Device source)
             throws CloudCrypto.InvalidEnvelopeException, InvalidPayloadException {
+        verifyIncomingSourceAllowed(null, state, source);
+    }
+
+    static void verifyIncomingSourceAllowed(Context context, DeviceState state, Device source)
+            throws CloudCrypto.InvalidEnvelopeException, InvalidPayloadException {
         if (source == null || source.publicKey == null || source.publicKey.isBlank()) {
-            throw new CloudCrypto.InvalidEnvelopeException("找不到发送设备的公钥");
+            throw new CloudCrypto.InvalidEnvelopeException(str(
+                    context, R.string.cloud_error_missing_sender_key,
+                    "Could not find sender device public key"));
         }
         if (source.isReceiveOnly()) {
-            throw new InvalidPayloadException("流体胶囊只接收短信，已忽略它发来的消息");
+            throw new InvalidPayloadException(str(
+                    context, R.string.cloud_error_fluid_ignored,
+                    "FluidCapsule only receives SMS; ignored message from it"));
         }
         if (!state.receiveFrom.contains(source.id) && !state.allowRemoteSendFrom.contains(source.id)) {
-            throw new InvalidPayloadException("未授权接收来自“" + source.name + "”的同步消息");
+            throw new InvalidPayloadException(str(
+                    context, R.string.cloud_error_not_authorized_receive_any,
+                    "Not authorized to receive sync messages from \"%1$s\"", source.name));
         }
     }
 
     static void verifyPinnedPeerKey(CloudSyncConfig config, Device peer)
             throws CloudCrypto.InvalidEnvelopeException, KeyPinMismatchException {
         if (peer == null || peer.publicKey == null || peer.publicKey.isBlank()) {
-            throw new CloudCrypto.InvalidEnvelopeException("找不到发送设备的公钥");
+            throw new CloudCrypto.InvalidEnvelopeException(config.string(
+                    R.string.cloud_error_missing_sender_key,
+                    "Could not find sender device public key"));
         }
         CloudSyncConfig.PinStatus status = config.verifyOrPinPeerKey(peer.id, peer.publicKey);
         if (status == CloudSyncConfig.PinStatus.INVALID_KEY) {
-            throw new CloudCrypto.InvalidEnvelopeException("找不到发送设备的公钥");
+            throw new CloudCrypto.InvalidEnvelopeException(config.string(
+                    R.string.cloud_error_missing_sender_key,
+                    "Could not find sender device public key"));
         }
         if (status == CloudSyncConfig.PinStatus.MISMATCH) {
             String expectedFp = CloudSyncConfig.keyFingerprint(config.pinnedPeerKey(peer.id));
             String actualFp = CloudSyncConfig.keyFingerprint(peer.publicKey);
-            throw new KeyPinMismatchException(
-                    "设备“" + peer.name + "”的加密公钥已变更（原指纹 " + expectedFp
-                            + "，现指纹 " + actualFp + "），已拦截同步，请在云同步设置中核对后重新信任");
+            throw new KeyPinMismatchException(config.string(
+                    R.string.cloud_error_key_pin_mismatch,
+                    "Encryption public key for \"%1$s\" changed (was %2$s, now %3$s). Sync blocked; verify and re-trust in Cloud Sync settings.",
+                    peer.name, expectedFp, actualFp));
         }
     }
 
     static void verifyPayloadAuthorized(DeviceState state, Device source, String kind)
             throws InvalidPayloadException {
+        verifyPayloadAuthorized(null, state, source, kind);
+    }
+
+    static void verifyPayloadAuthorized(Context context, DeviceState state, Device source, String kind)
+            throws InvalidPayloadException {
         if (KIND_SMS.equals(kind)) {
             if (!state.receiveFrom.contains(source.id)) {
-                throw new InvalidPayloadException("未授权接收来自“" + source.name + "”的短信");
+                throw new InvalidPayloadException(str(
+                        context, R.string.cloud_error_not_authorized_receive_sms,
+                        "Not authorized to receive SMS from \"%1$s\"", source.name));
             }
             return;
         }
         if (KIND_SEND_SMS.equals(kind)) {
             if (!state.allowRemoteSendFrom.contains(source.id)) {
-                throw new InvalidPayloadException("未授权“" + source.name + "”通过本机代发短信");
+                throw new InvalidPayloadException(str(
+                        context, R.string.cloud_error_not_authorized_remote_send,
+                        "\"%1$s\" is not authorized to send SMS remotely via this phone",
+                        source.name));
             }
             return;
         }
-        throw new InvalidPayloadException("不支持的同步消息类型");
+        throw new InvalidPayloadException(str(
+                context, R.string.cloud_error_unsupported_kind,
+                "Unsupported sync message type"));
     }
 
     /** Applies one delivery and returns its payload kind. */
@@ -499,12 +547,12 @@ public final class CloudSyncEngine {
             IncomingNotificationBatch notifications, SmsDuplicateIndex duplicates,
             PullTimings timings) throws Exception {
         Device source = devices.get(message.getString("sourceDeviceId"));
-        verifyIncomingSourceAllowed(state, source);
+        verifyIncomingSourceAllowed(context, state, source);
         verifyPinnedPeerKey(config, source);
         String eventId = message.getString("eventId");
         long started = System.nanoTime();
         JSONObject payload = CloudCrypto.decrypt(
-                keys, eventId, state.currentDeviceId, source.publicKey,
+                context, keys, eventId, state.currentDeviceId, source.publicKey,
                 message.getJSONObject("envelope"));
         long decrypted = System.nanoTime();
         timings.decrypt += decrypted - started;
@@ -565,11 +613,13 @@ public final class CloudSyncEngine {
             Context context, CloudMessageOriginStore.Origin route,
             String address, String body) throws Exception {
         if (route == null || route.deviceId == null || route.subscriptionId < 0) {
-            throw new IllegalArgumentException("这条短信没有可用的远端发送线路");
+            throw new IllegalArgumentException(
+                    context.getString(R.string.cloud_error_no_remote_route));
         }
         if (address == null || address.isBlank() || address.length() > 512
                 || body == null || body.isBlank() || body.length() > 60_000) {
-            throw new IllegalArgumentException("短信内容无效");
+            throw new IllegalArgumentException(
+                    context.getString(R.string.cloud_error_invalid_sms_content));
         }
         CloudSyncConfig config = connectedConfig(context);
         DeviceState state = getDeviceState(context);
@@ -580,10 +630,17 @@ public final class CloudSyncEngine {
                 break;
             }
         }
-        if (target == null) throw new IllegalStateException("来源设备已不在当前账号中");
-        if (target.isReceiveOnly()) throw new IllegalStateException("流体胶囊不能代发短信");
+        if (target == null) {
+            throw new IllegalStateException(
+                    context.getString(R.string.cloud_error_source_device_missing));
+        }
+        if (target.isReceiveOnly()) {
+            throw new IllegalStateException(
+                    context.getString(R.string.cloud_error_fluid_no_remote_send));
+        }
         if (!state.canRemoteSendTo.contains(target.id)) {
-            throw new SecurityException("对方设备“" + target.name + "”尚未开启“允许该设备代发短信”");
+            throw new SecurityException(context.getString(
+                    R.string.cloud_error_remote_not_enabled_on_peer, target.name));
         }
         try {
             verifyPinnedPeerKey(config, target);
@@ -597,7 +654,7 @@ public final class CloudSyncEngine {
                 .put("body", body)
                 .put("subscriptionId", route.subscriptionId)
                 .put("requestedAt", System.currentTimeMillis());
-        JSONObject envelope = CloudCrypto.encrypt(eventId, payload, List.of(target));
+        JSONObject envelope = CloudCrypto.encrypt(context, eventId, payload, List.of(target));
         JSONObject response = CloudSyncApi.postMessage(config, new JSONObject()
                 .put("eventId", eventId)
                 .put("targetDeviceId", target.id)
@@ -605,7 +662,8 @@ public final class CloudSyncEngine {
         JSONArray accepted = response.optJSONArray("acceptedTargets");
         if (accepted == null || accepted.length() != 1
                 || !target.id.equals(accepted.optString(0))) {
-            throw new SecurityException("服务器未授权这条回源线路");
+            throw new SecurityException(
+                    context.getString(R.string.cloud_error_server_rejected_route));
         }
         CloudSyncScheduler.startRealtime(context);
         return true;
@@ -615,7 +673,7 @@ public final class CloudSyncEngine {
             Device source, String eventId, IncomingNotificationBatch notifications,
             SmsDuplicateIndex duplicates, PullTimings timings) throws Exception {
         String kind = payload.optString("kind");
-        verifyPayloadAuthorized(state, source, kind);
+        verifyPayloadAuthorized(context, state, source, kind);
         if (KIND_SMS.equals(kind)) {
             insertPayload(context, payload, source, notifications, duplicates, timings);
             return kind;
@@ -624,28 +682,34 @@ public final class CloudSyncEngine {
             executeRemoteSend(context, source, payload, eventId);
             return kind;
         }
-        throw new InvalidPayloadException("不支持的同步消息类型");
+        throw new InvalidPayloadException(context.getString(R.string.cloud_error_unsupported_kind));
     }
 
     private static void executeRemoteSend(
             Context context, Device source, JSONObject payload, String eventId)
             throws InvalidPayloadException {
         if (isStaleRemoteSend(payload.optLong("requestedAt", 0L), System.currentTimeMillis())) {
-            throw new InvalidPayloadException("远端发送指令已过期，未发送");
+            throw new InvalidPayloadException(
+                    context.getString(R.string.cloud_error_remote_cmd_expired));
         }
         String address = payload.optString("address", "").trim();
         String body = payload.optString("body", "");
         int subscriptionId = payload.optInt("subscriptionId", -1);
         if (address.isBlank() || address.length() > 512 || body.isBlank()
                 || body.length() > 60_000 || subscriptionId < 0) {
-            throw new InvalidPayloadException("远端发送指令的收件人、内容或 SIM 无效");
+            throw new InvalidPayloadException(
+                    context.getString(R.string.cloud_error_remote_cmd_invalid));
         }
         if (!isActiveSubscription(context, subscriptionId)) {
-            throw new InvalidPayloadException("远端发送指令的 SIM 不可用，未发送");
+            throw new InvalidPayloadException(
+                    context.getString(R.string.cloud_error_remote_sim_unavailable));
         }
         boolean dispatched = io.github.venompool888.capsulesms.sms.SmsSender.send(
                 context, address, body, subscriptionId, (success, result) -> {});
-        if (!dispatched) throw new InvalidPayloadException("无法将短信交给指定 SIM，未发送");
+        if (!dispatched) {
+            throw new InvalidPayloadException(
+                    context.getString(R.string.cloud_error_remote_dispatch_failed));
+        }
         notifyRemoteSendAudit(context, source, address, body, eventId);
     }
 
@@ -654,26 +718,23 @@ public final class CloudSyncEngine {
         try {
             NotificationManager manager = context.getSystemService(NotificationManager.class);
             if (manager == null) return;
-            NotificationChannel channel = new NotificationChannel(
-                    AUDIT_CHANNEL_ID, "远端代发短信审计", NotificationManager.IMPORTANCE_HIGH);
-            channel.setDescription("当已授权设备通过本机 SIM 卡代发短信时发出提醒");
-            manager.createNotificationChannel(channel);
+            NotificationChannels.ensureRemoteSendAudit(context);
 
             String deviceName = source != null && source.name != null && !source.name.isBlank()
-                    ? source.name : "远端设备";
+                    ? source.name : context.getString(R.string.remote_device_fallback);
             String trimmedBody = body == null ? "" : body.trim();
             String preview = trimmedBody.length() > 120
                     ? trimmedBody.substring(0, 120) + "…" : trimmedBody;
-            String summary = "已由“" + deviceName + "”向 " + address + " 发送短信";
-            String detail = "请求设备：" + deviceName + "\n收件人：" + address + "\n内容：" + preview;
+            String summary = context.getString(R.string.cloud_audit_summary, deviceName, address);
+            String detail = context.getString(R.string.cloud_audit_detail, deviceName, address, preview);
 
             Intent open = new Intent(context, CloudSyncActivity.class);
             PendingIntent content = PendingIntent.getActivity(
                     context, auditNotificationId(eventId), open,
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-            Notification notification = new Notification.Builder(context, AUDIT_CHANNEL_ID)
+            Notification notification = new Notification.Builder(context, NotificationChannels.REMOTE_SEND_AUDIT)
                     .setSmallIcon(R.drawable.ic_notification)
-                    .setContentTitle("远端设备通过本机发送了短信")
+                    .setContentTitle(context.getString(R.string.cloud_audit_title))
                     .setContentText(summary)
                     .setStyle(new Notification.BigTextStyle().bigText(detail))
                     .setContentIntent(content)
@@ -708,7 +769,8 @@ public final class CloudSyncEngine {
         if (address.isBlank() || address.length() > 512 || body.length() > 60_000
                 || (type != Telephony.Sms.MESSAGE_TYPE_INBOX
                 && type != Telephony.Sms.MESSAGE_TYPE_SENT)) {
-            throw new InvalidPayloadException("同步短信内容无效");
+            throw new InvalidPayloadException(
+                    context.getString(R.string.cloud_error_invalid_sync_payload));
         }
         long phase = System.nanoTime();
         long existingId = duplicates.find(address, body, type, timestamp);
@@ -731,11 +793,14 @@ public final class CloudSyncEngine {
         }
         timings.insert += System.nanoTime() - phase;
         // Checked before notifying, so a retried delivery doesn't notify twice.
-        if (saved == null) throw new RetryLaterException("无法写入系统短信库");
+        if (saved == null) {
+            throw new RetryLaterException(
+                    context.getString(R.string.cloud_error_sms_db_write_failed));
+        }
         long savedId = ContentUris.parseId(saved);
         duplicates.add(address, body, type, timestamp, savedId);
         if (type == Telephony.Sms.MESSAGE_TYPE_INBOX) {
-            notifications.add(address, body, origin.displayLabel());
+            notifications.add(address, body, origin.displayLabel(context));
         }
         phase = System.nanoTime();
         new CloudMessageOriginStore(context).put(savedId, origin);
@@ -887,12 +952,17 @@ public final class CloudSyncEngine {
     }
 
     static DeviceState parseState(JSONObject json) throws Exception {
+        return parseState(null, json);
+    }
+
+    static DeviceState parseState(Context context, JSONObject json) throws Exception {
         List<Device> devices = new ArrayList<>();
         JSONArray values = json.getJSONArray("devices");
+        String unnamed = str(context, R.string.unnamed_device, "Unnamed device");
         for (int i = 0; i < values.length(); i++) {
             JSONObject value = values.getJSONObject(i);
             devices.add(new Device(
-                    value.getString("id"), value.optString("name", "未命名设备"),
+                    value.getString("id"), value.optString("name", unnamed),
                     value.optString("platform", ""),
                     value.isNull("publicKey") ? "" : value.optString("publicKey", ""),
                     value.optLong("lastSeenAt", 0L)));
@@ -917,7 +987,9 @@ public final class CloudSyncEngine {
 
     private static CloudSyncConfig connectedConfig(Context context) {
         CloudSyncConfig config = new CloudSyncConfig(context);
-        if (!config.isConnected()) throw new IllegalStateException("尚未连接云同步服务器");
+        if (!config.isConnected()) {
+            throw new IllegalStateException(context.getString(R.string.cloud_error_not_connected));
+        }
         return config;
     }
 
@@ -1024,8 +1096,16 @@ public final class CloudSyncEngine {
                 .putString(REMOTE_SEND_PROCESSED_KEY,
                         serializeProcessedRemoteSends(processedRemoteSends));
         if (!editor.commit()) {
-            throw new IllegalStateException("无法保存同步去重记录");
+            throw new IllegalStateException(
+                    context.getString(R.string.cloud_error_save_dedupe_failed));
         }
+    }
+
+    private static String str(Context context, int resId, String fallback, Object... args) {
+        if (context != null) {
+            return args.length == 0 ? context.getString(resId) : context.getString(resId, args);
+        }
+        return args.length == 0 ? fallback : String.format(Locale.ROOT, fallback, args);
     }
 
     private CloudSyncEngine() {}

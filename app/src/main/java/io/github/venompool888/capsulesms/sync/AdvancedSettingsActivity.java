@@ -14,7 +14,9 @@ import android.widget.LinearLayout;
 import android.widget.Switch;
 import android.widget.TextView;
 
+import io.github.venompool888.capsulesms.AppLanguage;
 import io.github.venompool888.capsulesms.FluidRibbonDrawables;
+import io.github.venompool888.capsulesms.R;
 import io.github.venompool888.capsulesms.TypographySettingsActivity;
 import io.github.venompool888.capsulesms.UiPalette;
 import io.github.venompool888.capsulesms.sms.SmsSender;
@@ -39,7 +41,9 @@ public final class AdvancedSettingsActivity extends Activity {
             return insets;
         });
 
-        TextView back = text("‹  高级设置", 25, palette.textPrimary);
+        TextView back = text(
+                getString(R.string.header_back_format, getString(R.string.advanced_settings_title)),
+                25, palette.textPrimary);
         back.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         back.setGravity(Gravity.CENTER_VERTICAL);
         back.setPadding(dp(4), 0, dp(8), 0);
@@ -53,7 +57,7 @@ public final class AdvancedSettingsActivity extends Activity {
         root.addView(back, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(64)));
 
-        TextView description = text("这些功能仅在你主动开启后运行。", 14,
+        TextView description = text(getString(R.string.advanced_settings_desc), 14,
                 palette.textMuted);
         description.setPadding(dp(4), 0, dp(4), dp(18));
         root.addView(description);
@@ -65,9 +69,9 @@ public final class AdvancedSettingsActivity extends Activity {
                 FluidRibbonDrawables.borderedCard(palette.surface, palette.border, dp(22), dp(1)),
                 dp(22), palette.ripple));
         Motion.attachPressScale(cloud);
-        TextView title = text("云备份与同步", 18, palette.textPrimary);
+        TextView title = text(getString(R.string.cloud_sync_title), 18, palette.textPrimary);
         title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        TextView subtitle = text("通过自建服务器在已授权设备间加密同步短信", 13,
+        TextView subtitle = text(getString(R.string.advanced_cloud_subtitle), 13,
                 palette.textSecondary);
         subtitle.setPadding(0, dp(6), 0, 0);
         cloud.addView(title);
@@ -86,9 +90,9 @@ public final class AdvancedSettingsActivity extends Activity {
                 FluidRibbonDrawables.borderedCard(palette.surface, palette.border, dp(22), dp(1)),
                 dp(22), palette.ripple));
         Motion.attachPressScale(typography);
-        TextView typographyTitle = text("显示与文字", 18, palette.textPrimary);
+        TextView typographyTitle = text(getString(R.string.typography_title), 18, palette.textPrimary);
         typographyTitle.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        TextView typographySubtitle = text("调节消息字号和行间距，支持实时预览", 13,
+        TextView typographySubtitle = text(getString(R.string.advanced_typography_subtitle), 13,
                 palette.textSecondary);
         typographySubtitle.setPadding(0, dp(6), 0, 0);
         typography.addView(typographyTitle);
@@ -102,6 +106,33 @@ public final class AdvancedSettingsActivity extends Activity {
         typographyParams.setMargins(0, dp(12), 0, 0);
         root.addView(typography, typographyParams);
 
+        LinearLayout languageCard = new LinearLayout(this);
+        languageCard.setOrientation(LinearLayout.VERTICAL);
+        languageCard.setPadding(dp(18), dp(16), dp(18), dp(16));
+        languageCard.setBackground(FluidRibbonDrawables.rippleWrap(
+                FluidRibbonDrawables.borderedCard(palette.surface, palette.border, dp(22), dp(1)),
+                dp(22), palette.ripple));
+        Motion.attachPressScale(languageCard);
+        TextView languageTitle = text(getString(R.string.settings_language_title), 18, palette.textPrimary);
+        languageTitle.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        TextView languageSubtitle = text(
+                getString(R.string.settings_language_subtitle, AppLanguage.current(this).label(this)),
+                13, palette.textSecondary);
+        languageSubtitle.setPadding(0, dp(6), 0, 0);
+        languageCard.addView(languageTitle);
+        languageCard.addView(languageSubtitle);
+        languageCard.setOnClickListener(v -> {
+            Motion.performTick(v);
+            AppLanguage.showPickerDialog(this, () ->
+                    languageSubtitle.setText(getString(
+                            R.string.settings_language_subtitle,
+                            AppLanguage.current(this).label(this))));
+        });
+        LinearLayout.LayoutParams languageParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        languageParams.setMargins(0, dp(12), 0, 0);
+        root.addView(languageCard, languageParams);
+
         LinearLayout deliveryCard = new LinearLayout(this);
         deliveryCard.setOrientation(LinearLayout.HORIZONTAL);
         deliveryCard.setGravity(Gravity.CENTER_VERTICAL);
@@ -110,9 +141,9 @@ public final class AdvancedSettingsActivity extends Activity {
                 palette.surface, palette.border, dp(22), dp(1)));
         LinearLayout deliveryCopy = new LinearLayout(this);
         deliveryCopy.setOrientation(LinearLayout.VERTICAL);
-        TextView deliveryTitle = text("运营商送达报告", 18, palette.textPrimary);
+        TextView deliveryTitle = text(getString(R.string.advanced_delivery_report_title), 18, palette.textPrimary);
         deliveryTitle.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        TextView deliverySubtitle = text("默认关闭。开启后请求运营商送达回执（部分运营商可能额外收费）", 13,
+        TextView deliverySubtitle = text(getString(R.string.advanced_delivery_report_subtitle), 13,
                 palette.textSecondary);
         deliverySubtitle.setPadding(0, dp(6), 0, 0);
         deliveryCopy.addView(deliveryTitle);
@@ -122,7 +153,7 @@ public final class AdvancedSettingsActivity extends Activity {
         Switch deliverySwitch = new Switch(this);
         deliverySwitch.setShowText(false);
         deliverySwitch.setChecked(SmsSender.isDeliveryReportEnabled(this));
-        deliverySwitch.setContentDescription("运营商送达报告");
+        deliverySwitch.setContentDescription(getString(R.string.advanced_delivery_report_title));
         deliverySwitch.setOnCheckedChangeListener((button, checked) -> {
             Motion.performTick(button);
             SmsSender.setDeliveryReportEnabled(this, checked);

@@ -9,6 +9,8 @@ import android.provider.Telephony;
 import android.telephony.SmsManager;
 import android.telephony.SubscriptionManager;
 
+import io.github.venompool888.capsulesms.R;
+
 import java.util.ArrayList;
 import java.util.Objects;
 
@@ -37,12 +39,12 @@ public final class SmsSender {
     public static boolean send(
             Context context, String address, String body, int subscriptionId, Callback callback) {
         if (address == null || address.isBlank() || body == null || body.isEmpty()) {
-            callback.onResult(false, "收件人或短信内容不能为空");
+            callback.onResult(false, context.getString(R.string.sms_error_empty));
             return false;
         }
         SmsManager manager = context.getSystemService(SmsManager.class);
         if (manager == null) {
-            callback.onResult(false, "无法获取短信服务");
+            callback.onResult(false, context.getString(R.string.sms_error_no_service));
             return false;
         }
         if (subscriptionId != SubscriptionManager.INVALID_SUBSCRIPTION_ID) {
@@ -50,14 +52,14 @@ public final class SmsSender {
         }
         ArrayList<String> parts = manager.divideMessage(body);
         if (parts == null || parts.isEmpty()) {
-            callback.onResult(false, "无法拆分短信内容");
+            callback.onResult(false, context.getString(R.string.sms_error_divide_failed));
             return false;
         }
         long timestamp = System.currentTimeMillis();
         long messageId = SmsRepository.queueOutgoing(
                 context, address, body, timestamp, subscriptionId);
         if (messageId < 0) {
-            callback.onResult(false, "无法写入发件箱");
+            callback.onResult(false, context.getString(R.string.sms_error_outbox_failed));
             return false;
         }
         boolean requestDelivery = isDeliveryReportEnabled(context);
@@ -82,7 +84,7 @@ public final class SmsSender {
                 manager.sendMultipartTextMessage(
                         address, null, parts, sentIntents, deliveredIntents);
             }
-            callback.onResult(true, "正在发送");
+            callback.onResult(true, context.getString(R.string.sms_status_sending));
             return true;
         } catch (RuntimeException error) {
             ContentValues values = new ContentValues();
@@ -92,7 +94,9 @@ public final class SmsSender {
                     Uri.withAppendedPath(Telephony.Sms.CONTENT_URI, Long.toString(messageId)),
                     values, null, null);
             SmsRepository.notifySmsChanged(context);
-            callback.onResult(false, "发送失败（" + error.getMessage() + "）");
+            String detail = error.getMessage();
+            if (detail == null || detail.isBlank()) detail = error.getClass().getSimpleName();
+            callback.onResult(false, context.getString(R.string.sms_error_send_failed, detail));
             return false;
         }
     }

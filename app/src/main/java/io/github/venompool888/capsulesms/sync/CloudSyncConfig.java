@@ -7,6 +7,8 @@ import android.security.keystore.KeyProperties;
 import android.util.Base64;
 import android.util.Log;
 
+import io.github.venompool888.capsulesms.R;
+
 import org.json.JSONObject;
 
 import java.nio.charset.StandardCharsets;
@@ -26,6 +28,7 @@ public final class CloudSyncConfig {
     private static final Object KEYSTORE_LOCK = new Object();
     private static final Object PIN_LOCK = new Object();
 
+    private final Context context;
     private final SharedPreferences prefs;
 
     public enum PinStatus {
@@ -36,11 +39,25 @@ public final class CloudSyncConfig {
     }
 
     public CloudSyncConfig(Context context) {
-        this(context.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE));
+        Context app = context.getApplicationContext();
+        this.context = app != null ? app : context;
+        this.prefs = this.context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
 
     CloudSyncConfig(SharedPreferences prefs) {
+        this.context = null;
         this.prefs = prefs;
+    }
+
+    Context context() {
+        return context;
+    }
+
+    String string(int resId, String fallback, Object... args) {
+        if (context != null) {
+            return args.length == 0 ? context.getString(resId) : context.getString(resId, args);
+        }
+        return args.length == 0 ? fallback : String.format(java.util.Locale.ROOT, fallback, args);
     }
 
     public boolean hasStoredConnection() {
@@ -143,7 +160,9 @@ public final class CloudSyncConfig {
             return new String(clear, StandardCharsets.UTF_8);
         } catch (Exception error) {
             Log.e("CapsuleCloudSync", "Failed to decrypt stored device token", error);
-            recordError(KEYSTORE, "无法读取已保存的云同步令牌（密钥库异常），请重新连接服务器");
+            recordError(KEYSTORE, string(
+                    R.string.cloud_error_token_keystore,
+                    "Could not read saved cloud sync token (Keystore error). Please reconnect to the server."));
             return "";
         }
     }
@@ -166,12 +185,16 @@ public final class CloudSyncConfig {
                     .remove("last_error_at_" + AUTH)
                     .commit();
             if (!committed) {
-                throw new IllegalStateException("无法持久化云同步连接配置");
+                throw new IllegalStateException(string(
+                        R.string.cloud_error_persist_config,
+                        "Could not persist cloud sync connection config"));
             }
         } catch (IllegalStateException error) {
             throw error;
         } catch (Exception error) {
-            throw new IllegalStateException("无法安全保存设备令牌", error);
+            throw new IllegalStateException(string(
+                    R.string.cloud_error_save_token,
+                    "Could not securely save device token"), error);
         }
     }
 
@@ -206,13 +229,17 @@ public final class CloudSyncConfig {
                 try {
                     pins.put(deviceId, normalized);
                     if (!prefs.edit().putString(KEY_PINNED_PEER_KEYS, pins.toString()).commit()) {
-                        throw new IllegalStateException("无法保存对端设备公钥钉扎记录");
+                        throw new IllegalStateException(string(
+                                R.string.cloud_error_save_pin,
+                                "Could not save peer public key pin"));
                     }
                     return PinStatus.PINNED_NEW;
                 } catch (IllegalStateException error) {
                     throw error;
                 } catch (Exception error) {
-                    throw new IllegalStateException("无法保存对端设备公钥钉扎记录", error);
+                    throw new IllegalStateException(string(
+                            R.string.cloud_error_save_pin,
+                            "Could not save peer public key pin"), error);
                 }
             }
             boolean equal = MessageDigest.isEqual(

@@ -1,5 +1,420 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">胶囊短信</string>
-    <string name="cloud_push_to">推送本设备短信到“%1$s”</string>
-    <string name="cloud_receive_from">接收来自“%1$s”的推送</string>
+    <!-- App & Common -->
+    <string name="app_name">Capsule SMS</string>
+    <string name="list_separator">", "</string>
+    <string name="header_back_format">‹  %1$s</string>
+    <string name="unknown_number">Unknown number</string>
+    <string name="remote_device_fallback">Remote device</string>
+    <string name="unnamed_device">Unnamed device</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_save">Save</string>
+    <string name="action_continue">Continue</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_back">Back</string>
+    <string name="action_copy">Copy</string>
+    <string name="action_copied">Copied</string>
+    <string name="action_send">Send</string>
+
+    <!-- Language -->
+    <string name="menu_language">Language</string>
+    <string name="language_picker_title">App language</string>
+    <string name="language_system">Follow system</string>
+    <string name="language_english">English</string>
+    <string name="language_chinese">简体中文</string>
+    <string name="language_russian">Русский</string>
+    <string name="settings_language_title">Language</string>
+    <string name="settings_language_subtitle">Current: %1$s</string>
+
+    <!-- Notification Channels -->
+    <string name="channel_incoming_sms_name">New SMS</string>
+    <string name="channel_mms_transfer_name">MMS transfer</string>
+    <string name="channel_cloud_sync_connection_name">Cloud sync connection</string>
+    <string name="channel_cloud_sync_connection_desc">Keeps SMS synced across devices within seconds</string>
+    <string name="channel_cloud_sync_alerts_name">Cloud sync security alerts</string>
+    <string name="channel_cloud_sync_alerts_desc">Alerts when cloud sync authorization expires or security state changes</string>
+    <string name="channel_remote_send_audit_name">Remote SMS send audit</string>
+    <string name="channel_remote_send_audit_desc">Notifies you whenever an authorized device sends an SMS via this phone\'s SIM</string>
+
+    <!-- Main Inbox & Menu -->
+    <string name="menu_button_cd">Menu</string>
+    <string name="search_sms_hint">Search messages</string>
+    <string name="default_sms_role_toast">Set as default SMS app to send and receive all messages</string>
+    <string name="default_sms_banner">Set as default SMS app to read, receive, and save messages. Tap to continue</string>
+    <string name="permission_read_sms_required">SMS read permission is required</string>
+    <string name="permission_contacts_required">Contacts permission is required</string>
+    <string name="inbox_empty">No messages yet\nTap the button below to start a conversation</string>
+    <string name="inbox_search_empty">No matching messages found</string>
+    <string name="fab_new_message_cd">New message</string>
+    <string name="sync_badge_live">Live sync</string>
+    <string name="sync_badge_revoked">Auth revoked</string>
+    <string name="sync_badge_error">Sync issue</string>
+    <string name="sync_badge_live_cd">Cloud sync connected, tap to open settings</string>
+    <string name="sync_badge_error_cd">Cloud sync has an issue, tap for details</string>
+    <string name="menu_cloud_sync">Cloud Backup &amp; Sync</string>
+    <string name="menu_trash">Trash</string>
+    <string name="menu_launcher_icon">App Icon</string>
+    <string name="menu_typography">Display &amp; Text</string>
+    <string name="menu_advanced_settings">Advanced Settings</string>
+    <string name="menu_inbox_auto_update">Inbox updates automatically</string>
+    <string name="menu_default_sms_enabled">Default SMS app: Enabled</string>
+    <string name="menu_default_sms_disabled">Default SMS app: Off · Tap to set</string>
+    <string name="origin_via_preview">Via %1$s · %2$s</string>
+    <string name="origin_from_preview">From %1$s · %2$s</string>
+    <string name="origin_via_bubble">Via %1$s</string>
+    <string name="origin_from_bubble">From %1$s</string>
+
+    <!-- OTP & Links -->
+    <string name="otp_clip_label">Verification code</string>
+    <string name="otp_copied_toast">Verification code copied</string>
+    <string name="otp_copy_icon_cd">Copy verification code</string>
+    <string name="otp_card_cd">Verification SMS, code %1$s, tap to copy</string>
+    <string name="link_open_browser">Open in browser</string>
+    <string name="link_copy">Copy link</string>
+    <string name="link_no_app_toast">No app available to open this link</string>
+    <string name="link_clip_label">Link</string>
+    <string name="link_copied_toast">Link copied</string>
+
+    <!-- Launcher Icon Picker -->
+    <string name="icon_material_fluid_title">Tri-Color Wave</string>
+    <string name="icon_material_fluid_desc">Default · Material 3 tri-color fluid &amp; dual wave</string>
+    <string name="icon_prismatic_rim_title">Prismatic Rim</string>
+    <string name="icon_prismatic_rim_desc">Classic · Deep teal with prismatic rim</string>
+    <string name="icon_message_current_title">Dual Current</string>
+    <string name="icon_message_current_desc">Teal and coral message streams</string>
+    <string name="icon_liquid_ellipsis_title">Liquid Ellipsis</string>
+    <string name="icon_liquid_ellipsis_desc">Minimal three-dot message mark</string>
+    <string name="icon_choice_cd">%1$s, %2$s</string>
+    <string name="icon_choice_selected_cd">%1$s, %2$s, currently active</string>
+    <string name="icon_switched_toast">Switched to “%1$s”. Your launcher may take a few seconds to update</string>
+
+    <!-- Composer & Conversation -->
+    <string name="composer_title">New Message</string>
+    <string name="composer_to_label">To</string>
+    <string name="composer_recipient_hint">Enter number; separate multiple with commas</string>
+    <string name="composer_contacts_button">Contacts</string>
+    <string name="composer_recipient_contact_cd">Recipient %1$s %2$s</string>
+    <string name="composer_body_hint">Type a message…</string>
+    <string name="composer_attach_cd">Add photo, video, or audio</string>
+    <string name="composer_missing_fields_toast">Enter a recipient and message</string>
+    <string name="composer_route_label">Route</string>
+    <string name="composer_remote_route">Remote\n%1$s</string>
+    <string name="composer_remote_route_selected_cd">Remote route, %1$s, selected</string>
+    <string name="composer_remote_route_unselected_cd">Remote route, %1$s, tap to switch</string>
+    <string name="composer_sim_choice_cd">SIM %1$d, %2$s</string>
+    <string name="composer_sim_choice_selected_cd">SIM %1$d, %2$s, selected</string>
+    <string name="composer_remote_send_failed">Remote send failed</string>
+    <string name="composer_remote_sent_toast">Sent via %1$s</string>
+    <string name="conversation_select_cd">Select messages</string>
+    <string name="conversation_exit_select_cd">Exit selection</string>
+    <string name="conversation_delete_selected_cd">Delete selected messages</string>
+    <string name="conversation_loading_older">Loading earlier messages…</string>
+    <string name="conversation_load_older_failed">Could not load earlier messages</string>
+    <string name="message_row_selected_cd">Selected message</string>
+    <string name="message_row_selectable_cd">Message, tap to select</string>
+    <string name="message_row_normal_cd">Message, long-press to select text</string>
+    <string name="delivery_sending">Sending</string>
+    <string name="delivery_sent">Sent</string>
+    <string name="delivery_delivered">Delivered</string>
+    <string name="delivery_failed">Failed to send</string>
+
+    <!-- SMS & MMS Sending / Receiving -->
+    <string name="sms_error_empty">Recipient and message cannot be empty</string>
+    <string name="sms_error_no_service">SMS service unavailable</string>
+    <string name="sms_error_divide_failed">Could not split SMS content</string>
+    <string name="sms_error_outbox_failed">Could not write to SMS outbox</string>
+    <string name="sms_status_sending">Sending</string>
+    <string name="sms_error_send_failed">Send failed (%1$s)</string>
+    <string name="mms_preview_placeholder">[MMS]</string>
+    <string name="mms_label">MMS</string>
+    <string name="mms_received_fallback">Received an MMS</string>
+    <string name="mms_attachment_default_name">Attachment</string>
+    <string name="mms_kind_video">Video</string>
+    <string name="mms_kind_audio">Audio</string>
+    <string name="mms_kind_attachment">Attachment</string>
+    <string name="mms_image_attachment_cd">Image attachment %1$s</string>
+    <string name="mms_no_viewer_toast">No app available to open this attachment</string>
+    <string name="mms_max_attachments_toast">Up to 10 attachments per MMS</string>
+    <string name="mms_attachments_summary_format">%1$s · %2$s\n%3$s\nTap to remove all</string>
+    <string name="mms_error_no_recipient">Enter at least one recipient</string>
+    <string name="mms_error_too_large_with_limit">Attachments exceed carrier MMS limit (%1$s)</string>
+    <string name="mms_error_too_large">Attachments exceed carrier MMS limit</string>
+    <string name="mms_error_read_attachment">Could not read %1$s</string>
+    <string name="mms_error_outbox_failed">Could not write to MMS outbox</string>
+    <string name="mms_error_pdu_failed">Could not build MMS data</string>
+    <string name="mms_status_sending">Sending MMS</string>
+    <string name="mms_error_send_failed">MMS send failed (%1$s)</string>
+    <string name="mms_send_failed_title">MMS send failed</string>
+    <string name="mms_send_failed_text">Check mobile data and carrier MMS settings (%1$d)</string>
+    <string name="mms_download_failed_title">MMS download failed</string>
+    <string name="mms_download_invalid_pdu">Downloaded data is not a valid MMS</string>
+    <string name="mms_download_inbox_failed">Could not save MMS to inbox</string>
+    <string name="mms_error_no_data_network">No mobile data network available</string>
+    <string name="mms_error_invalid_apn">Invalid carrier MMS APN settings</string>
+    <string name="mms_error_disabled_by_carrier">MMS is disabled by your carrier</string>
+    <string name="mms_error_data_disabled">Mobile data is turned off</string>
+    <string name="mms_error_retry">Network temporarily unavailable, please retry</string>
+    <string name="mms_error_download_code">Download failed (%1$d)</string>
+
+    <!-- Trash -->
+    <string name="trash_title">Trash</string>
+    <string name="trash_back_cd">Back to inbox</string>
+    <string name="trash_settings_cd">Trash settings</string>
+    <string name="trash_loading_summary">Loading trash…</string>
+    <string name="trash_loading_empty">Loading…</string>
+    <string name="trash_retention_forever">Deleted messages are kept until permanently deleted</string>
+    <string name="trash_empty">Trash is empty\nDeleted messages are stored here temporarily</string>
+    <string name="trash_row_cd">Deleted message, tap to restore or permanently delete</string>
+    <string name="trash_row_to">To %1$s</string>
+    <string name="trash_row_from">From %1$s</string>
+    <string name="trash_row_meta">%1$s  ·  Tap to manage</string>
+    <string name="trash_action_restore">Restore message</string>
+    <string name="trash_action_permanent_delete">Delete permanently</string>
+    <string name="trash_restored_toast">Message restored</string>
+    <string name="trash_restore_failed_toast">Restore failed</string>
+    <string name="trash_permanent_delete_title">Delete this message permanently?</string>
+    <string name="trash_permanent_delete_message">This cannot be undone.</string>
+    <string name="trash_retention_dialog_title">Keep deleted messages for</string>
+    <string name="trash_retention_forever_option">Keep forever</string>
+    <string name="trash_confirm_title">Move to Trash?</string>
+    <string name="trash_action_move">Move to Trash</string>
+    <string name="trash_moved_toast">Moved to Trash</string>
+    <string name="trash_conversation_title">Delete conversation with “%1$s”?</string>
+    <string name="trash_conversation_message">SMS messages will move to Trash. MMS messages and attachments will be permanently deleted.</string>
+    <string name="trash_conversation_moved_toast">Conversation moved to Trash</string>
+    <string name="trash_delete_failed_toast">Delete failed</string>
+
+    <!-- Advanced Settings -->
+    <string name="advanced_settings_title">Advanced Settings</string>
+    <string name="advanced_settings_desc">These features only run when you enable them.</string>
+    <string name="advanced_cloud_subtitle">Encrypt and sync SMS across authorized devices via your self-hosted server</string>
+    <string name="advanced_typography_subtitle">Adjust message font size and line spacing with live preview</string>
+    <string name="advanced_delivery_report_title">Carrier Delivery Reports</string>
+    <string name="advanced_delivery_report_subtitle">Off by default. Requests carrier delivery receipts (may incur extra charges from some carriers)</string>
+
+    <!-- Typography Settings -->
+    <string name="typography_title">Display &amp; Text</string>
+    <string name="typography_desc">Adjust Inbox and Conversation independently. System font size still applies on top of these settings.</string>
+    <string name="typography_tab_inbox">Inbox</string>
+    <string name="typography_tab_conversation">Conversation</string>
+    <string name="typography_tab_cd">%1$s settings</string>
+    <string name="typography_inbox_preview_title">Inbox preview</string>
+    <string name="typography_inbox_sample_1_sender">+1 555 010 0199</string>
+    <string name="typography_inbox_sample_1_body">From backup phone · New message received</string>
+    <string name="typography_inbox_sample_2_sender">OTP Sample</string>
+    <string name="typography_inbox_sample_2_body">[Capsule Sample] Your verification code is 482913, valid for 5 minutes</string>
+    <string name="typography_inbox_sample_3_sender">Carrier</string>
+    <string name="typography_inbox_sample_3_body">[Reminder] Your monthly data plan will renew soon…</string>
+    <string name="typography_sample_day">Sat</string>
+    <string name="typography_slider_inbox_font">List text size</string>
+    <string name="typography_slider_inbox_line">Preview line spacing</string>
+    <string name="typography_slider_inbox_spacing">Row spacing</string>
+    <string name="typography_reset_inbox">Reset inbox defaults</string>
+    <string name="typography_conv_preview_title">Conversation preview</string>
+    <string name="typography_conv_sample_1">Incoming message\nSecond line to preview line spacing</string>
+    <string name="typography_conv_sample_2">Got it, thanks!</string>
+    <string name="typography_conv_sample_3">Here is another message</string>
+    <string name="typography_conv_sample_4">Font size, line spacing, and bubble spacing can each be tuned</string>
+    <string name="typography_slider_conv_font">Bubble text size</string>
+    <string name="typography_slider_conv_line">Bubble line spacing</string>
+    <string name="typography_slider_conv_spacing">Bubble spacing</string>
+    <string name="typography_reset_conv">Reset conversation defaults</string>
+    <string name="typography_density_standard">Standard</string>
+    <string name="typography_density_compact">Compact %1$d</string>
+    <string name="typography_density_spacious">Spacious %1$d</string>
+
+    <!-- Cloud Sync UI -->
+    <string name="cloud_sync_title">Cloud Backup &amp; Sync</string>
+    <string name="cloud_connect_intro">Devices signed in to the same account sync SMS through your server.</string>
+    <string name="cloud_section_connect">Connect to Server</string>
+    <string name="cloud_field_server">Server URL</string>
+    <string name="cloud_field_server_hint">https://sms.example.com</string>
+    <string name="cloud_field_mode">Sign-in method</string>
+    <string name="cloud_mode_code">Enrollment code</string>
+    <string name="cloud_mode_account">Account &amp; password</string>
+    <string name="cloud_mode_tab_cd">%1$s sign-in method</string>
+    <string name="cloud_field_code">Enrollment code</string>
+    <string name="cloud_field_code_hint">e.g. ABCD-EFGH</string>
+    <string name="cloud_scan_qr">Scan QR</string>
+    <string name="cloud_field_username">Username</string>
+    <string name="cloud_field_username_hint">Phone number or username</string>
+    <string name="cloud_field_password">Password</string>
+    <string name="cloud_action_connect">Connect</string>
+    <string name="cloud_action_connecting">Connecting…</string>
+    <string name="cloud_http_note">HTTP transmits login credentials in plaintext. HTTPS is recommended.</string>
+    <string name="cloud_http_dialog_title">Use unencrypted connection?</string>
+    <string name="cloud_http_dialog_message">HTTP exposes your username, password, and sync metadata to network observers.</string>
+    <string name="cloud_error_missing_code">Enter an enrollment code, or switch to account &amp; password.</string>
+    <string name="cloud_error_missing_credentials">Enter both username and password.</string>
+    <string name="cloud_qr_invalid">Not a Capsule SMS device QR code</string>
+    <string name="cloud_qr_missing_fields">QR code is missing server URL or enrollment code</string>
+    <string name="cloud_qr_applied_toast">Enrollment details loaded</string>
+    <string name="cloud_section_status">Connection Status</string>
+    <string name="cloud_loading_devices">Loading devices…</string>
+    <string name="cloud_loading_devices_hint">Fetching account and synced device list.</string>
+    <string name="cloud_load_error_title">Could not load devices</string>
+    <string name="cloud_load_error_hint">Check your network or server status and retry.\n%1$s</string>
+    <string name="cloud_detail_account">Account</string>
+    <string name="cloud_detail_server">Server</string>
+    <string name="cloud_detail_this_device">This device</string>
+    <string name="cloud_detail_own_fingerprint">Safety fingerprint</string>
+    <string name="cloud_detail_fingerprint">Safety fingerprint</string>
+    <string name="cloud_section_devices">Synced Devices</string>
+    <string name="cloud_devices_hint">Toggle changes are saved immediately.</string>
+    <string name="cloud_devices_empty">No other devices yet. Connect another phone with the same account and it will appear here.</string>
+    <string name="cloud_action_sync_now">Sync now</string>
+    <string name="cloud_action_syncing">Syncing…</string>
+    <string name="cloud_action_refresh">Refresh devices</string>
+    <string name="cloud_action_refreshing">Refreshing…</string>
+    <string name="cloud_refreshed_toast">Device list refreshed</string>
+    <string name="cloud_refresh_failed_toast">Refresh failed</string>
+    <string name="cloud_status_retry_hint">Tap “Refresh devices” to try again.</string>
+    <string name="cloud_status_no_routes">No sync routes configured</string>
+    <string name="cloud_status_no_routes_hint">Turn on switches below to start syncing SMS.</string>
+    <string name="cloud_status_routes_active">Sync routes active</string>
+    <string name="cloud_status_routes_active_hint">New messages sync according to the switches below.</string>
+    <string name="cloud_platform_fluidcapsule">FluidCapsule (Notifications)</string>
+    <string name="cloud_platform_unknown">Unknown platform</string>
+    <string name="cloud_last_seen">Last seen: %1$s</string>
+    <string name="cloud_last_seen_never">Never online</string>
+    <string name="cloud_last_seen_just_now">Just now</string>
+    <string name="cloud_key_changed_warning">Encryption public key changed; sync with this device is paused.\nPrevious fingerprint: %1$s\nCurrent fingerprint: %2$s\nVerify the safety fingerprint on the other phone before trusting it again.</string>
+    <string name="cloud_action_trust_new_key">Verify &amp; trust new key</string>
+    <string name="cloud_trust_key_dialog_title">Trust new public key for “%1$s”?</string>
+    <string name="cloud_trust_key_dialog_message">Previous fingerprint: %1$s\nNew fingerprint: %2$s\n\nOnly continue if the other phone reinstalled or reconnected the app and you verified the safety fingerprint matches.</string>
+    <string name="cloud_action_confirm_trust">Trust key</string>
+    <string name="cloud_trusted_key_toast">Trusted safety fingerprint updated</string>
+    <string name="cloud_switch_push_fluid">Push incoming SMS to FluidCapsule. After enabling, refresh devices in FluidCapsule.</string>
+    <string name="cloud_switch_push_peer">Push my SMS to this device</string>
+    <string name="cloud_switch_receive_peer">Receive SMS from this device</string>
+    <string name="cloud_remote_send_title">Allow remote SMS sending</string>
+    <string name="cloud_remote_send_warning_active">High risk: lets this device send SMS using this phone\'s SIM card (carrier charges may apply). An audit notification is shown on every remote send.</string>
+    <string name="cloud_remote_send_warning_locked">Off by default. Enable “Push my SMS to this device” above first.</string>
+    <string name="cloud_remote_send_cd">Allow %1$s to send SMS remotely</string>
+    <string name="cloud_remote_send_dialog_title">Allow “%1$s” to send SMS via this phone?</string>
+    <string name="cloud_remote_send_dialog_message">High-risk security warning: this lets the remote device send SMS to any number through your local SIM card (carrier charges may apply). Every remote send triggers an audit notification on this phone. Enable anyway?</string>
+    <string name="cloud_action_confirm_enable">Enable</string>
+    <string name="cloud_sync_failed_toast">Sync failed</string>
+    <string name="cloud_sync_no_new_toast">No new messages</string>
+    <string name="cloud_action_disconnect">Disconnect this device</string>
+    <string name="cloud_action_disconnecting">Disconnecting…</string>
+    <string name="cloud_disconnect_dialog_title">Disconnect this device?</string>
+    <string name="cloud_disconnect_dialog_message">Cloud sync will stop and this device will be revoked on the server. Reconnecting later requires a new enrollment code.</string>
+    <string name="cloud_action_disconnect_confirm">Disconnect</string>
+    <string name="cloud_disconnect_offline_toast">Disconnected locally, but could not notify server. You can revoke this device in the web console.</string>
+    <string name="cloud_stored_revoked_fallback">Device authorization was revoked or disabled by the server. Disconnect and reconnect.</string>
+    <string name="cloud_stored_token_fallback">Could not read saved cloud sync token. Disconnect and reconnect.</string>
+    <string name="cloud_unknown_error">Unknown error</string>
+
+    <!-- Cloud Sync Service, Engine, Crypto & API -->
+    <string name="cloud_service_connected">Cloud sync connected</string>
+    <string name="cloud_service_reconnecting">Reconnecting cloud sync</string>
+    <string name="cloud_auth_revoked_title">Cloud sync paused</string>
+    <string name="cloud_auth_revoked_message">Device authorization was revoked or disabled by the server (HTTP %1$d). Please reconnect.</string>
+    <string name="cloud_audit_title">Remote device sent an SMS via this phone</string>
+    <string name="cloud_audit_summary">“%1$s” sent an SMS to %2$s</string>
+    <string name="cloud_audit_detail">Requested by: %1$s\nRecipient: %2$s\nMessage: %3$s</string>
+    <string name="cloud_error_not_connected">Not connected to a cloud sync server</string>
+    <string name="cloud_error_device_missing">Device is no longer in this account</string>
+    <string name="cloud_error_fluid_receive_only">FluidCapsule only receives SMS</string>
+    <string name="cloud_error_fluid_no_remote_send">FluidCapsule cannot send SMS remotely</string>
+    <string name="cloud_error_push_required_for_remote">Enable “Push my SMS to this device” first</string>
+    <string name="cloud_error_upload_skipped">Sync message skipped: %1$s</string>
+    <string name="cloud_error_peer_no_usable_key">Device “%1$s” has no usable encryption public key; skipped. Please reconnect it.</string>
+    <string name="cloud_error_pull_skipped">Skipped sync message #%1$d: %2$s</string>
+    <string name="cloud_error_pull_retry">Sync message #%1$d will retry later: %2$s</string>
+    <string name="cloud_error_invalid_format">Invalid envelope or SMS format</string>
+    <string name="cloud_error_missing_sender_key">Could not find sender device public key</string>
+    <string name="cloud_error_fluid_ignored">FluidCapsule only receives SMS; ignored message from it</string>
+    <string name="cloud_error_not_authorized_receive_any">Not authorized to receive sync messages from “%1$s”</string>
+    <string name="cloud_error_key_pin_mismatch">Encryption public key for “%1$s” changed (was %2$s, now %3$s). Sync blocked; verify and re-trust in Cloud Sync settings.</string>
+    <string name="cloud_error_not_authorized_receive_sms">Not authorized to receive SMS from “%1$s”</string>
+    <string name="cloud_error_not_authorized_remote_send">“%1$s” is not authorized to send SMS remotely via this phone</string>
+    <string name="cloud_error_unsupported_kind">Unsupported sync message type</string>
+    <string name="cloud_error_no_remote_route">No remote send route is available for this conversation</string>
+    <string name="cloud_error_invalid_sms_content">Invalid SMS content</string>
+    <string name="cloud_error_source_device_missing">Origin device is no longer in this account</string>
+    <string name="cloud_error_remote_not_enabled_on_peer">Peer device “%1$s” has not enabled “Allow remote SMS sending”</string>
+    <string name="cloud_error_server_rejected_route">Server did not authorize this remote reply route</string>
+    <string name="cloud_error_remote_cmd_expired">Remote send command expired; not sent</string>
+    <string name="cloud_error_remote_cmd_invalid">Invalid recipient, body, or SIM in remote send command</string>
+    <string name="cloud_error_remote_sim_unavailable">Target SIM for remote send is unavailable; not sent</string>
+    <string name="cloud_error_remote_dispatch_failed">Could not dispatch SMS to target SIM; not sent</string>
+    <string name="cloud_error_invalid_sync_payload">Invalid synced SMS payload</string>
+    <string name="cloud_error_sms_db_write_failed">Could not write to system SMS database</string>
+    <string name="cloud_error_save_dedupe_failed">Could not save sync deduplication state</string>
+    <string name="cloud_error_token_keystore">Could not read saved cloud sync token (Keystore error). Please reconnect to the server.</string>
+    <string name="cloud_error_persist_config">Could not persist cloud sync connection config</string>
+    <string name="cloud_error_save_token">Could not securely save device token</string>
+    <string name="cloud_error_save_pin">Could not save peer public key pin</string>
+    <string name="cloud_error_crypto_missing_key">Device “%1$s” has no encryption public key; please reconnect it</string>
+    <string name="cloud_error_crypto_wrap_failed">Could not wrap encryption envelope for all target devices</string>
+    <string name="cloud_error_crypto_unsupported_envelope">Unsupported encryption envelope</string>
+    <string name="cloud_error_crypto_key_mismatch">Sender public key does not match server record</string>
+    <string name="cloud_error_crypto_invalid_cek">Invalid content key length</string>
+    <string name="cloud_error_crypto_decrypt_failed">Could not decrypt encryption envelope</string>
+    <string name="cloud_error_crypto_key_agreement">Device public key cannot be used for key agreement</string>
+    <string name="cloud_error_http_public_rejected">Unencrypted HTTP is only allowed on local or private networks (e.g. Tailscale IP). Use HTTPS for public servers.</string>
+    <string name="cloud_error_invalid_server_url">Server URL must be a complete HTTP(S) address</string>
+    <string name="cloud_error_cleartext_disallowed">This build only permits HTTPS connections (debug builds allow local 127.0.0.1/localhost). Please use HTTPS.</string>
+    <string name="cloud_error_envelope_rejected">Server rejected encrypted envelope (empty or exceeds 64 KiB)</string>
+    <string name="cloud_error_envelope_too_large">Encrypted envelope exceeds 64 KiB (%1$d bytes)</string>
+    <string name="cloud_error_redirect_rejected">Server returned a redirect (%1$d), rejected for security</string>
+    <string name="cloud_error_http_status">Server returned %1$d</string>
+    <string name="cloud_error_response_too_large">Server response too large (exceeds %1$d bytes)</string>
+
+    <!-- Plurals -->
+    <plurals name="unread_count_cd">
+        <item quantity="one">%1$d unread</item>
+        <item quantity="other">%1$d unread</item>
+    </plurals>
+    <plurals name="selected_messages_count">
+        <item quantity="one">%1$d selected</item>
+        <item quantity="other">%1$d selected</item>
+    </plurals>
+    <plurals name="trash_confirm_selected_sms">
+        <item quantity="one">%1$d message selected. You can still restore it from Trash.</item>
+        <item quantity="other">%1$d messages selected. You can still restore them from Trash.</item>
+    </plurals>
+    <plurals name="trash_confirm_selected_with_mms">
+        <item quantity="one">%1$d message selected. SMS messages can be restored from Trash; MMS messages and attachments will be permanently deleted.</item>
+        <item quantity="other">%1$d messages selected. SMS messages can be restored from Trash; MMS messages and attachments will be permanently deleted.</item>
+    </plurals>
+    <plurals name="trash_moved_partial">
+        <item quantity="one">Moved %1$d message; some failed to delete</item>
+        <item quantity="other">Moved %1$d messages; some failed to delete</item>
+    </plurals>
+    <plurals name="trash_retention_summary">
+        <item quantity="one">Deleted messages are kept for %1$d day, then removed automatically</item>
+        <item quantity="other">Deleted messages are kept for %1$d days, then removed automatically</item>
+    </plurals>
+    <plurals name="trash_retention_days_option">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <plurals name="trash_retention_days_default">
+        <item quantity="one">%1$d day (default)</item>
+        <item quantity="other">%1$d days (default)</item>
+    </plurals>
+    <plurals name="mms_attachment_count">
+        <item quantity="one">%1$d attachment</item>
+        <item quantity="other">%1$d attachments</item>
+    </plurals>
+    <plurals name="mms_attachments_add_more_cd">
+        <item quantity="one">%1$d attachment selected, add more</item>
+        <item quantity="other">%1$d attachments selected, add more</item>
+    </plurals>
+    <plurals name="cloud_synced_messages_count">
+        <item quantity="one">Synced %1$d message</item>
+        <item quantity="other">Synced %1$d messages</item>
+    </plurals>
+    <plurals name="relative_minutes_ago">
+        <item quantity="one">%1$d min ago</item>
+        <item quantity="other">%1$d mins ago</item>
+    </plurals>
+    <plurals name="relative_hours_ago">
+        <item quantity="one">%1$d hr ago</item>
+        <item quantity="other">%1$d hrs ago</item>
+    </plurals>
 </resources>

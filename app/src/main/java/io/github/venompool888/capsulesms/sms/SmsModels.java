@@ -166,7 +166,7 @@ public final class SmsModels {
         public Attachment(Uri uri, String mimeType, String name, long size) {
             this.uri = uri;
             this.mimeType = mimeType == null ? "application/octet-stream" : mimeType;
-            this.name = name == null || name.isBlank() ? "附件" : name;
+            this.name = name == null || name.isBlank() ? "Attachment" : name;
             this.size = Math.max(0L, size);
         }
 

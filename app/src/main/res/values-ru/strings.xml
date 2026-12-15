@@ -1,0 +1,446 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- App & Common -->
+    <string name="app_name">Capsule SMS</string>
+    <string name="list_separator">", "</string>
+    <string name="header_back_format">‹  %1$s</string>
+    <string name="unknown_number">Неизвестный номер</string>
+    <string name="remote_device_fallback">Удалённое устройство</string>
+    <string name="unnamed_device">Устройство без имени</string>
+    <string name="action_cancel">Отмена</string>
+    <string name="action_save">Сохранить</string>
+    <string name="action_continue">Продолжить</string>
+    <string name="action_retry">Повторить</string>
+    <string name="action_delete">Удалить</string>
+    <string name="action_back">Назад</string>
+    <string name="action_copy">Копировать</string>
+    <string name="action_copied">Скопировано</string>
+    <string name="action_send">Отправить</string>
+
+    <!-- Language -->
+    <string name="menu_language">Язык</string>
+    <string name="language_picker_title">Язык приложения</string>
+    <string name="language_system">Как в системе</string>
+    <string name="language_english">English</string>
+    <string name="language_chinese">简体中文</string>
+    <string name="language_russian">Русский</string>
+    <string name="settings_language_title">Язык приложения</string>
+    <string name="settings_language_subtitle">Текущий: %1$s</string>
+
+    <!-- Notification Channels -->
+    <string name="channel_incoming_sms_name">Новые SMS</string>
+    <string name="channel_mms_transfer_name">Передача MMS</string>
+    <string name="channel_cloud_sync_connection_name">Подключение облачной синхронизации</string>
+    <string name="channel_cloud_sync_connection_desc">Обеспечивает синхронизацию SMS между устройствами за секунды</string>
+    <string name="channel_cloud_sync_alerts_name">Предупреждения синхронизации</string>
+    <string name="channel_cloud_sync_alerts_desc">Уведомления об отзыве авторизации или изменении статуса безопасности</string>
+    <string name="channel_remote_send_audit_name">Аудит удалённой отправки SMS</string>
+    <string name="channel_remote_send_audit_desc">Уведомляет, когда авторизованное устройство отправляет SMS через SIM этого телефона</string>
+
+    <!-- Main Inbox & Menu -->
+    <string name="menu_button_cd">Меню</string>
+    <string name="search_sms_hint">Поиск сообщений</string>
+    <string name="default_sms_role_toast">Назначьте приложением для SMS по умолчанию для полноценной работы</string>
+    <string name="default_sms_banner">Назначьте приложением для SMS по умолчанию, чтобы читать, получать и сохранять сообщения. Нажмите, чтобы продолжить</string>
+    <string name="permission_read_sms_required">Требуется разрешение на чтение SMS</string>
+    <string name="permission_contacts_required">Требуется доступ к контактам</string>
+    <string name="inbox_empty">Сообщений пока нет\nНажмите кнопку ниже, чтобы начать диалог</string>
+    <string name="inbox_search_empty">Подходящие сообщения не найдены</string>
+    <string name="fab_new_message_cd">Новое сообщение</string>
+    <string name="sync_badge_live">Синхр. активна</string>
+    <string name="sync_badge_revoked">Доступ отозван</string>
+    <string name="sync_badge_error">Ошибка синхр.</string>
+    <string name="sync_badge_live_cd">Облачная синхронизация подключена, нажмите для настроек</string>
+    <string name="sync_badge_error_cd">Ошибка облачной синхронизации, нажмите для подробностей</string>
+    <string name="menu_cloud_sync">Облачная синхронизация</string>
+    <string name="menu_trash">Корзина</string>
+    <string name="menu_launcher_icon">Значок приложения</string>
+    <string name="menu_typography">Экран и текст</string>
+    <string name="menu_advanced_settings">Расширенные настройки</string>
+    <string name="menu_inbox_auto_update">Список обновляется автоматически</string>
+    <string name="menu_default_sms_enabled">SMS по умолчанию: включено</string>
+    <string name="menu_default_sms_disabled">SMS по умолчанию: выкл. · Нажмите</string>
+    <string name="origin_via_preview">Через %1$s · %2$s</string>
+    <string name="origin_from_preview">С %1$s · %2$s</string>
+    <string name="origin_via_bubble">Через %1$s</string>
+    <string name="origin_from_bubble">С %1$s</string>
+
+    <!-- OTP & Links -->
+    <string name="otp_clip_label">Код подтверждения</string>
+    <string name="otp_copied_toast">Код подтверждения скопирован</string>
+    <string name="otp_copy_icon_cd">Копировать код подтверждения</string>
+    <string name="otp_card_cd">SMS с кодом подтверждения %1$s, нажмите для копирования</string>
+    <string name="link_open_browser">Открыть в браузере</string>
+    <string name="link_copy">Копировать ссылку</string>
+    <string name="link_no_app_toast">Нет приложения для открытия этой ссылки</string>
+    <string name="link_clip_label">Ссылка</string>
+    <string name="link_copied_toast">Ссылка скопирована</string>
+
+    <!-- Launcher Icon Picker -->
+    <string name="icon_material_fluid_title">Трёхцветная волна</string>
+    <string name="icon_material_fluid_desc">По умолчанию · Поток Material 3 и двойная волна</string>
+    <string name="icon_prismatic_rim_title">Призматический обод</string>
+    <string name="icon_prismatic_rim_desc">Классика · Глубокий бирюзовый с радужной кромкой</string>
+    <string name="icon_message_current_title">Двойной поток</string>
+    <string name="icon_message_current_desc">Бирюзовый и коралловый потоки сообщений</string>
+    <string name="icon_liquid_ellipsis_title">Жидкое многоточие</string>
+    <string name="icon_liquid_ellipsis_desc">Минималистичный знак из трёх точек</string>
+    <string name="icon_choice_cd">%1$s, %2$s</string>
+    <string name="icon_choice_selected_cd">%1$s, %2$s, выбран сейчас</string>
+    <string name="icon_switched_toast">Значок изменён на «%1$s». Обновление рабочего стола может занять несколько секунд</string>
+
+    <!-- Composer & Conversation -->
+    <string name="composer_title">Новое сообщение</string>
+    <string name="composer_to_label">Кому</string>
+    <string name="composer_recipient_hint">Введите номер; несколько — через запятую</string>
+    <string name="composer_contacts_button">Контакты</string>
+    <string name="composer_recipient_contact_cd">Получатель %1$s %2$s</string>
+    <string name="composer_body_hint">Введите сообщение…</string>
+    <string name="composer_attach_cd">Добавить фото, видео или аудио</string>
+    <string name="composer_missing_fields_toast">Укажите получателя и текст сообщения</string>
+    <string name="composer_route_label">Линия</string>
+    <string name="composer_remote_route">Удалённо\n%1$s</string>
+    <string name="composer_remote_route_selected_cd">Удалённая линия, %1$s, выбрана</string>
+    <string name="composer_remote_route_unselected_cd">Удалённая линия, %1$s, нажмите для переключения</string>
+    <string name="composer_sim_choice_cd">SIM %1$d, %2$s</string>
+    <string name="composer_sim_choice_selected_cd">SIM %1$d, %2$s, выбрана</string>
+    <string name="composer_remote_send_failed">Ошибка удалённой отправки</string>
+    <string name="composer_remote_sent_toast">Отправлено через %1$s</string>
+    <string name="conversation_select_cd">Выбрать сообщения</string>
+    <string name="conversation_exit_select_cd">Выйти из выбора</string>
+    <string name="conversation_delete_selected_cd">Удалить выбранные сообщения</string>
+    <string name="conversation_loading_older">Загрузка более ранних сообщений…</string>
+    <string name="conversation_load_older_failed">Не удалось загрузить ранние сообщения</string>
+    <string name="message_row_selected_cd">Выбранное сообщение</string>
+    <string name="message_row_selectable_cd">Сообщение, нажмите для выбора</string>
+    <string name="message_row_normal_cd">Сообщение, удерживайте для выделения текста</string>
+    <string name="delivery_sending">Отправка</string>
+    <string name="delivery_sent">Отправлено</string>
+    <string name="delivery_delivered">Доставлено</string>
+    <string name="delivery_failed">Ошибка отправки</string>
+
+    <!-- SMS & MMS Sending / Receiving -->
+    <string name="sms_error_empty">Получатель и текст SMS не могут быть пустыми</string>
+    <string name="sms_error_no_service">Служба SMS недоступна</string>
+    <string name="sms_error_divide_failed">Не удалось разделить текст SMS</string>
+    <string name="sms_error_outbox_failed">Не удалось записать в исходящие SMS</string>
+    <string name="sms_status_sending">Отправка…</string>
+    <string name="sms_error_send_failed">Ошибка отправки (%1$s)</string>
+    <string name="mms_preview_placeholder">[MMS]</string>
+    <string name="mms_label">MMS</string>
+    <string name="mms_received_fallback">Получено MMS</string>
+    <string name="mms_attachment_default_name">Вложение</string>
+    <string name="mms_kind_video">Видео</string>
+    <string name="mms_kind_audio">Аудио</string>
+    <string name="mms_kind_attachment">Вложение</string>
+    <string name="mms_image_attachment_cd">Изображение %1$s</string>
+    <string name="mms_no_viewer_toast">Нет приложения для открытия этого вложения</string>
+    <string name="mms_max_attachments_toast">Не более 10 вложений в одном MMS</string>
+    <string name="mms_attachments_summary_format">%1$s · %2$s\n%3$s\nНажмите, чтобы удалить все</string>
+    <string name="mms_error_no_recipient">Укажите хотя бы одного получателя</string>
+    <string name="mms_error_too_large_with_limit">Размер вложений превышает лимит MMS оператора (%1$s)</string>
+    <string name="mms_error_too_large">Размер вложений превышает лимит MMS оператора</string>
+    <string name="mms_error_read_attachment">Не удалось прочитать %1$s</string>
+    <string name="mms_error_outbox_failed">Не удалось записать в исходящие MMS</string>
+    <string name="mms_error_pdu_failed">Не удалось сформировать данные MMS</string>
+    <string name="mms_status_sending">Отправка MMS…</string>
+    <string name="mms_error_send_failed">Ошибка отправки MMS (%1$s)</string>
+    <string name="mms_send_failed_title">Не удалось отправить MMS</string>
+    <string name="mms_send_failed_text">Проверьте мобильные данные и настройки MMS оператора (%1$d)</string>
+    <string name="mms_download_failed_title">Не удалось загрузить MMS</string>
+    <string name="mms_download_invalid_pdu">Загруженные данные не являются корректным MMS</string>
+    <string name="mms_download_inbox_failed">Не удалось сохранить MMS во входящие</string>
+    <string name="mms_error_no_data_network">Нет доступной мобильной сети передачи данных</string>
+    <string name="mms_error_invalid_apn">Неверные настройки APN для MMS</string>
+    <string name="mms_error_disabled_by_carrier">Оператор отключил поддержку MMS</string>
+    <string name="mms_error_data_disabled">Передача мобильных данных выключена</string>
+    <string name="mms_error_retry">Сеть временно недоступна, повторите попытку</string>
+    <string name="mms_error_download_code">Ошибка загрузки (%1$d)</string>
+
+    <!-- Trash -->
+    <string name="trash_title">Корзина</string>
+    <string name="trash_back_cd">Назад во входящие</string>
+    <string name="trash_settings_cd">Настройки корзины</string>
+    <string name="trash_loading_summary">Загрузка корзины…</string>
+    <string name="trash_loading_empty">Загрузка…</string>
+    <string name="trash_retention_forever">Сообщения хранятся до ручного окончательного удаления</string>
+    <string name="trash_empty">Корзина пуста\nУдалённые сообщения временно хранятся здесь</string>
+    <string name="trash_row_cd">Удалённое сообщение, нажмите для восстановления или удаления</string>
+    <string name="trash_row_to">Кому: %1$s</string>
+    <string name="trash_row_from">От: %1$s</string>
+    <string name="trash_row_meta">%1$s  ·  Нажмите для управления</string>
+    <string name="trash_action_restore">Восстановить сообщение</string>
+    <string name="trash_action_permanent_delete">Удалить навсегда</string>
+    <string name="trash_restored_toast">Сообщение восстановлено</string>
+    <string name="trash_restore_failed_toast">Не удалось восстановить</string>
+    <string name="trash_permanent_delete_title">Удалить это сообщение навсегда?</string>
+    <string name="trash_permanent_delete_message">Восстановить его после этого будет невозможно.</string>
+    <string name="trash_retention_dialog_title">Срок хранения в корзине</string>
+    <string name="trash_retention_forever_option">Хранить бессрочно</string>
+    <string name="trash_confirm_title">Переместить в корзину?</string>
+    <string name="trash_action_move">В корзину</string>
+    <string name="trash_moved_toast">Перемещено в корзину</string>
+    <string name="trash_conversation_title">Удалить диалог с «%1$s»?</string>
+    <string name="trash_conversation_message">Обычные SMS переместятся в корзину; MMS и вложения будут удалены навсегда.</string>
+    <string name="trash_conversation_moved_toast">Диалог перемещён в корзину</string>
+    <string name="trash_delete_failed_toast">Не удалось удалить</string>
+
+    <!-- Advanced Settings -->
+    <string name="advanced_settings_title">Расширенные настройки</string>
+    <string name="advanced_settings_desc">Эти функции работают только после того, как вы их включите.</string>
+    <string name="advanced_cloud_subtitle">Зашифрованная синхронизация SMS между вашими устройствами через собственный сервер</string>
+    <string name="advanced_typography_subtitle">Настройка размера шрифта и межстрочного интервала с предпросмотром</string>
+    <string name="advanced_delivery_report_title">Отчёты о доставке оператора</string>
+    <string name="advanced_delivery_report_subtitle">По умолчанию выкл. Запрашивает подтверждение доставки (оператор может взимать плату)</string>
+
+    <!-- Typography Settings -->
+    <string name="typography_title">Экран и текст</string>
+    <string name="typography_desc">Настраивайте список сообщений и диалог отдельно. Системный размер шрифта применяется поверх этих параметров.</string>
+    <string name="typography_tab_inbox">Список</string>
+    <string name="typography_tab_conversation">Диалог</string>
+    <string name="typography_tab_cd">Настройки: %1$s</string>
+    <string name="typography_inbox_preview_title">Предпросмотр списка</string>
+    <string name="typography_inbox_sample_1_sender">+7 900 000 00 00</string>
+    <string name="typography_inbox_sample_1_body">С запасного телефона · Получено новое SMS</string>
+    <string name="typography_inbox_sample_2_sender">Пример кода</string>
+    <string name="typography_inbox_sample_2_body">[Capsule] Ваш код подтверждения: 482913, действителен 5 мин.</string>
+    <string name="typography_inbox_sample_3_sender">Оператор</string>
+    <string name="typography_inbox_sample_3_body">[Напоминание] Срок действия тарифа скоро истекает…</string>
+    <string name="typography_sample_day">Сб</string>
+    <string name="typography_slider_inbox_font">Размер текста списка</string>
+    <string name="typography_slider_inbox_line">Межстрочный интервал превью</string>
+    <string name="typography_slider_inbox_spacing">Отступ между строками</string>
+    <string name="typography_reset_inbox">Сбросить настройки списка</string>
+    <string name="typography_conv_preview_title">Предпросмотр диалога</string>
+    <string name="typography_conv_sample_1">Входящее сообщение\nВторая строка для проверки интервала</string>
+    <string name="typography_conv_sample_2">Хорошо, получил!</string>
+    <string name="typography_conv_sample_3">Вот ещё одно сообщение</string>
+    <string name="typography_conv_sample_4">Размер шрифта, межстрочный интервал и отступы настраиваются отдельно</string>
+    <string name="typography_slider_conv_font">Размер текста в пузырьках</string>
+    <string name="typography_slider_conv_line">Межстрочный интервал в пузырьках</string>
+    <string name="typography_slider_conv_spacing">Интервал между пузырьками</string>
+    <string name="typography_reset_conv">Сбросить настройки диалога</string>
+    <string name="typography_density_standard">Стандартный</string>
+    <string name="typography_density_compact">Компактный %1$d</string>
+    <string name="typography_density_spacious">Просторный %1$d</string>
+
+    <!-- Cloud Sync UI -->
+    <string name="cloud_sync_title">Облачная синхронизация</string>
+    <string name="cloud_connect_intro">Устройства под одной учётной записью синхронизируют SMS через ваш сервер.</string>
+    <string name="cloud_section_connect">Подключение к серверу</string>
+    <string name="cloud_field_server">Адрес сервера</string>
+    <string name="cloud_field_server_hint">https://sms.example.com</string>
+    <string name="cloud_field_mode">Способ входа</string>
+    <string name="cloud_mode_code">Код регистрации</string>
+    <string name="cloud_mode_account">Логин и пароль</string>
+    <string name="cloud_mode_tab_cd">Способ входа: %1$s</string>
+    <string name="cloud_field_code">Код регистрации</string>
+    <string name="cloud_field_code_hint">Например, ABCD-EFGH</string>
+    <string name="cloud_scan_qr">Сканировать QR</string>
+    <string name="cloud_field_username">Имя пользователя</string>
+    <string name="cloud_field_username_hint">Номер телефона или логин</string>
+    <string name="cloud_field_password">Пароль</string>
+    <string name="cloud_action_connect">Подключить</string>
+    <string name="cloud_action_connecting">Подключение…</string>
+    <string name="cloud_http_note">HTTP передаёт учётные данные в открытом виде. Рекомендуется HTTPS.</string>
+    <string name="cloud_http_dialog_title">Использовать незашифрованное соединение?</string>
+    <string name="cloud_http_dialog_message">При подключении по HTTP логин, пароль и метаданные синхронизации могут быть перехвачены в сети.</string>
+    <string name="cloud_error_missing_code">Введите код регистрации или выберите вход по логину и паролю.</string>
+    <string name="cloud_error_missing_credentials">Введите имя пользователя и пароль.</string>
+    <string name="cloud_qr_invalid">Это не QR-код устройства Capsule SMS</string>
+    <string name="cloud_qr_missing_fields">В QR-коде отсутствует адрес сервера или код регистрации</string>
+    <string name="cloud_qr_applied_toast">Данные регистрации считаны</string>
+    <string name="cloud_section_status">Состояние подключения</string>
+    <string name="cloud_loading_devices">Загрузка устройств…</string>
+    <string name="cloud_loading_devices_hint">Получение данных учётной записи и списка устройств.</string>
+    <string name="cloud_load_error_title">Не удалось загрузить список устройств</string>
+    <string name="cloud_load_error_hint">Проверьте сеть или состояние сервера и повторите попытку.\n%1$s</string>
+    <string name="cloud_detail_account">Аккаунт</string>
+    <string name="cloud_detail_server">Сервер</string>
+    <string name="cloud_detail_this_device">Это устройство</string>
+    <string name="cloud_detail_own_fingerprint">Отпечаток безопасности</string>
+    <string name="cloud_detail_fingerprint">Отпечаток безопасности</string>
+    <string name="cloud_section_devices">Устройства синхронизации</string>
+    <string name="cloud_devices_hint">Изменения переключателей сохраняются сразу.</string>
+    <string name="cloud_devices_empty">Других устройств пока нет. Подключите второй телефон к той же учётной записи, и он появится здесь.</string>
+    <string name="cloud_action_sync_now">Синхронизировать</string>
+    <string name="cloud_action_syncing">Синхронизация…</string>
+    <string name="cloud_action_refresh">Обновить список</string>
+    <string name="cloud_action_refreshing">Обновление…</string>
+    <string name="cloud_refreshed_toast">Список устройств обновлён</string>
+    <string name="cloud_refresh_failed_toast">Не удалось обновить</string>
+    <string name="cloud_status_retry_hint">Нажмите «Обновить список», чтобы повторить.</string>
+    <string name="cloud_status_no_routes">Маршруты синхронизации не заданы</string>
+    <string name="cloud_status_no_routes_hint">Включите переключатели ниже для синхронизации SMS.</string>
+    <string name="cloud_status_routes_active">Синхронизация настроена</string>
+    <string name="cloud_status_routes_active_hint">Новые SMS синхронизируются согласно настройкам ниже.</string>
+    <string name="cloud_platform_fluidcapsule">FluidCapsule (уведомления)</string>
+    <string name="cloud_platform_unknown">Неизвестная платформа</string>
+    <string name="cloud_last_seen">В сети: %1$s</string>
+    <string name="cloud_last_seen_never">Не было в сети</string>
+    <string name="cloud_last_seen_just_now">Только что</string>
+    <string name="cloud_key_changed_warning">Открытый ключ шифрования изменился; синхронизация с этим устройством приостановлена.\nПрежний отпечаток: %1$s\nТекущий отпечаток: %2$s\nСверьте отпечаток безопасности на другом телефоне перед повторным подтверждением.</string>
+    <string name="cloud_action_trust_new_key">Сверить и доверять новому ключу</string>
+    <string name="cloud_trust_key_dialog_title">Доверять новому ключу «%1$s»?</string>
+    <string name="cloud_trust_key_dialog_message">Прежний отпечаток: %1$s\nНовый отпечаток: %2$s\n\nПродолжайте, только если приложение на том телефоне переустанавливали или переподключали и вы сверили отпечаток безопасности.</string>
+    <string name="cloud_action_confirm_trust">Доверять</string>
+    <string name="cloud_trusted_key_toast">Доверенный отпечаток безопасности обновлён</string>
+    <string name="cloud_switch_push_fluid">Отправлять входящие SMS в FluidCapsule. После включения обновите список устройств в FluidCapsule.</string>
+    <string name="cloud_switch_push_peer">Отправлять мои SMS на это устройство</string>
+    <string name="cloud_switch_receive_peer">Получать SMS с этого устройства</string>
+    <string name="cloud_remote_send_title">Разрешить удалённую отправку SMS</string>
+    <string name="cloud_remote_send_warning_active">Высокий риск: это устройство сможет отправлять SMS через SIM-карту данного телефона (возможна оплата по тарифу). При каждой отправке появится уведомление аудита.</string>
+    <string name="cloud_remote_send_warning_locked">По умолчанию выкл. Сначала включите «Отправлять мои SMS на это устройство» выше.</string>
+    <string name="cloud_remote_send_cd">Разрешить %1$s удалённую отправку SMS</string>
+    <string name="cloud_remote_send_dialog_title">Разрешить «%1$s» отправлять SMS через этот телефон?</string>
+    <string name="cloud_remote_send_dialog_message">Предупреждение высокого риска: удалённое устройство сможет отправлять SMS на любые номера через вашу локальную SIM-карту (возможна плата оператора). Каждая отправка создаст уведомление аудита на этом телефоне. Включить?</string>
+    <string name="cloud_action_confirm_enable">Включить</string>
+    <string name="cloud_sync_failed_toast">Ошибка синхронизации</string>
+    <string name="cloud_sync_no_new_toast">Новых сообщений нет</string>
+    <string name="cloud_action_disconnect">Отключить это устройство</string>
+    <string name="cloud_action_disconnecting">Отключение…</string>
+    <string name="cloud_disconnect_dialog_title">Отключить это устройство?</string>
+    <string name="cloud_disconnect_dialog_message">Облачная синхронизация остановится, а устройство будет отозвано на сервере. Для повторного подключения потребуется новый код регистрации.</string>
+    <string name="cloud_action_disconnect_confirm">Отключить</string>
+    <string name="cloud_disconnect_offline_toast">Отключено локально, но не удалось уведомить сервер. Отзовите устройство в веб-панели.</string>
+    <string name="cloud_stored_revoked_fallback">Авторизация устройства отозвана или отключена сервером. Отключитесь и подключитесь снова.</string>
+    <string name="cloud_stored_token_fallback">Не удалось прочитать сохранённый токен синхронизации. Отключитесь и подключитесь снова.</string>
+    <string name="cloud_unknown_error">Неизвестная ошибка</string>
+
+    <!-- Cloud Sync Service, Engine, Crypto & API -->
+    <string name="cloud_service_connected">Облачная синхронизация подключена</string>
+    <string name="cloud_service_reconnecting">Переподключение синхронизации</string>
+    <string name="cloud_auth_revoked_title">Синхронизация приостановлена</string>
+    <string name="cloud_auth_revoked_message">Авторизация устройства отозвана или отключена сервером (HTTP %1$d). Подключитесь заново.</string>
+    <string name="cloud_audit_title">Удалённое устройство отправило SMS через этот телефон</string>
+    <string name="cloud_audit_summary">«%1$s» отправило SMS на %2$s</string>
+    <string name="cloud_audit_detail">Устройство: %1$s\nПолучатель: %2$s\nТекст: %3$s</string>
+    <string name="cloud_error_not_connected">Сервер облачной синхронизации не подключён</string>
+    <string name="cloud_error_device_missing">Устройство больше не числится в аккаунте</string>
+    <string name="cloud_error_fluid_receive_only">FluidCapsule только принимает SMS</string>
+    <string name="cloud_error_fluid_no_remote_send">FluidCapsule не может отправлять SMS удалённо</string>
+    <string name="cloud_error_push_required_for_remote">Сначала включите «Отправлять мои SMS на это устройство»</string>
+    <string name="cloud_error_upload_skipped">Сообщение синхронизации пропущено: %1$s</string>
+    <string name="cloud_error_peer_no_usable_key">У устройства «%1$s» нет действительного ключа шифрования; пропущено. Переподключите его.</string>
+    <string name="cloud_error_pull_skipped">Пропущено сообщение синхронизации #%1$d: %2$s</string>
+    <string name="cloud_error_pull_retry">Сообщение синхронизации #%1$d будет повторено позже: %2$s</string>
+    <string name="cloud_error_invalid_format">Неверный формат конверта или SMS</string>
+    <string name="cloud_error_missing_sender_key">Не найден открытый ключ устройства-отправителя</string>
+    <string name="cloud_error_fluid_ignored">FluidCapsule только принимает SMS; сообщение от него проигнорировано</string>
+    <string name="cloud_error_not_authorized_receive_any">Нет разрешения на приём синхронизации от «%1$s»</string>
+    <string name="cloud_error_key_pin_mismatch">Ключ шифрования «%1$s» изменился (был %2$s, стал %3$s). Синхронизация заблокирована; сверьте и подтвердите ключ в настройках.</string>
+    <string name="cloud_error_not_authorized_receive_sms">Нет разрешения на приём SMS от «%1$s»</string>
+    <string name="cloud_error_not_authorized_remote_send">«%1$s» не разрешено отправлять SMS через этот телефон</string>
+    <string name="cloud_error_unsupported_kind">Неподдерживаемый тип сообщения синхронизации</string>
+    <string name="cloud_error_no_remote_route">Для этого диалога нет доступной удалённой линии отправки</string>
+    <string name="cloud_error_invalid_sms_content">Некорректное содержимое SMS</string>
+    <string name="cloud_error_source_device_missing">Исходное устройство больше не в этом аккаунте</string>
+    <string name="cloud_error_remote_not_enabled_on_peer">На устройстве «%1$s» не включено «Разрешить удалённую отправку SMS»</string>
+    <string name="cloud_error_server_rejected_route">Сервер не авторизовал этот маршрут обратного ответа</string>
+    <string name="cloud_error_remote_cmd_expired">Срок действия команды удалённой отправки истёк; не отправлено</string>
+    <string name="cloud_error_remote_cmd_invalid">Неверный получатель, текст или SIM в команде удалённой отправки</string>
+    <string name="cloud_error_remote_sim_unavailable">Указанная SIM для удалённой отправки недоступна; не отправлено</string>
+    <string name="cloud_error_remote_dispatch_failed">Не удалось передать SMS на выбранную SIM; не отправлено</string>
+    <string name="cloud_error_invalid_sync_payload">Некорректное содержимое синхронизированного SMS</string>
+    <string name="cloud_error_sms_db_write_failed">Не удалось записать в системную базу SMS</string>
+    <string name="cloud_error_save_dedupe_failed">Не удалось сохранить журнал дедупликации синхронизации</string>
+    <string name="cloud_error_token_keystore">Не удалось прочитать сохранённый токен синхронизации (ошибка Keystore). Подключитесь к серверу снова.</string>
+    <string name="cloud_error_persist_config">Не удалось сохранить параметры облачного подключения</string>
+    <string name="cloud_error_save_token">Не удалось безопасно сохранить токен устройства</string>
+    <string name="cloud_error_save_pin">Не удалось сохранить закреплённый ключ устройства</string>
+    <string name="cloud_error_crypto_missing_key">У устройства «%1$s» нет открытого ключа шифрования; переподключите его</string>
+    <string name="cloud_error_crypto_wrap_failed">Не удалось создать зашифрованный конверт для всех целевых устройств</string>
+    <string name="cloud_error_crypto_unsupported_envelope">Неподдерживаемый зашифрованный конверт</string>
+    <string name="cloud_error_crypto_key_mismatch">Ключ отправителя не совпадает с записью сервера</string>
+    <string name="cloud_error_crypto_invalid_cek">Некорректная длина ключа содержимого</string>
+    <string name="cloud_error_crypto_decrypt_failed">Не удалось расшифровать конверт</string>
+    <string name="cloud_error_crypto_key_agreement">Ключ устройства не подходит для согласования ключей</string>
+    <string name="cloud_error_http_public_rejected">Незашифрованный HTTP разрешён только для локальных и частных сетей (например, Tailscale). Для публичных серверов используйте HTTPS.</string>
+    <string name="cloud_error_invalid_server_url">Адрес сервера должен быть полным URL HTTP(S)</string>
+    <string name="cloud_error_cleartext_disallowed">Эта сборка разрешает только HTTPS (в отладочной сборке также 127.0.0.1/localhost). Используйте HTTPS.</string>
+    <string name="cloud_error_envelope_rejected">Сервер отклонил зашифрованный конверт (пустой или превышает 64 КиБ)</string>
+    <string name="cloud_error_envelope_too_large">Зашифрованный конверт превышает 64 КиБ (%1$d байт)</string>
+    <string name="cloud_error_redirect_rejected">Сервер вернул перенаправление (%1$d), отклонено из соображений безопасности</string>
+    <string name="cloud_error_http_status">Сервер вернул код %1$d</string>
+    <string name="cloud_error_response_too_large">Ответ сервера слишком велик (превышает %1$d байт)</string>
+
+    <!-- Plurals -->
+    <plurals name="unread_count_cd">
+        <item quantity="one">%1$d непрочитанное</item>
+        <item quantity="few">%1$d непрочитанных</item>
+        <item quantity="many">%1$d непрочитанных</item>
+        <item quantity="other">%1$d непрочитанных</item>
+    </plurals>
+    <plurals name="selected_messages_count">
+        <item quantity="one">Выбрано: %1$d</item>
+        <item quantity="few">Выбрано: %1$d</item>
+        <item quantity="many">Выбрано: %1$d</item>
+        <item quantity="other">Выбрано: %1$d</item>
+    </plurals>
+    <plurals name="trash_confirm_selected_sms">
+        <item quantity="one">Выбрано %1$d сообщение. Его можно будет восстановить из корзины.</item>
+        <item quantity="few">Выбрано %1$d сообщения. Их можно будет восстановить из корзины.</item>
+        <item quantity="many">Выбрано %1$d сообщений. Их можно будет восстановить из корзины.</item>
+        <item quantity="other">Выбрано %1$d сообщений. Их можно будет восстановить из корзины.</item>
+    </plurals>
+    <plurals name="trash_confirm_selected_with_mms">
+        <item quantity="one">Выбрано %1$d сообщение. Обычные SMS можно восстановить из корзины; MMS и вложения будут удалены навсегда.</item>
+        <item quantity="few">Выбрано %1$d сообщения. Обычные SMS можно восстановить из корзины; MMS и вложения будут удалены навсегда.</item>
+        <item quantity="many">Выбрано %1$d сообщений. Обычные SMS можно восстановить из корзины; MMS и вложения будут удалены навсегда.</item>
+        <item quantity="other">Выбрано %1$d сообщений. Обычные SMS можно восстановить из корзины; MMS и вложения будут удалены навсегда.</item>
+    </plurals>
+    <plurals name="trash_moved_partial">
+        <item quantity="one">Перемещено %1$d сообщение, часть удалить не удалось</item>
+        <item quantity="few">Перемещено %1$d сообщения, часть удалить не удалось</item>
+        <item quantity="many">Перемещено %1$d сообщений, часть удалить не удалось</item>
+        <item quantity="other">Перемещено %1$d сообщений, часть удалить не удалось</item>
+    </plurals>
+    <plurals name="trash_retention_summary">
+        <item quantity="one">Удалённые SMS хранятся %1$d день, затем очищаются автоматически</item>
+        <item quantity="few">Удалённые SMS хранятся %1$d дня, затем очищаются автоматически</item>
+        <item quantity="many">Удалённые SMS хранятся %1$d дней, затем очищаются автоматически</item>
+        <item quantity="other">Удалённые SMS хранятся %1$d дней, затем очищаются автоматически</item>
+    </plurals>
+    <plurals name="trash_retention_days_option">
+        <item quantity="one">%1$d день</item>
+        <item quantity="few">%1$d дня</item>
+        <item quantity="many">%1$d дней</item>
+        <item quantity="other">%1$d дней</item>
+    </plurals>
+    <plurals name="trash_retention_days_default">
+        <item quantity="one">%1$d день (по умолчанию)</item>
+        <item quantity="few">%1$d дня (по умолчанию)</item>
+        <item quantity="many">%1$d дней (по умолчанию)</item>
+        <item quantity="other">%1$d дней (по умолчанию)</item>
+    </plurals>
+    <plurals name="mms_attachment_count">
+        <item quantity="one">%1$d вложение</item>
+        <item quantity="few">%1$d вложения</item>
+        <item quantity="many">%1$d вложений</item>
+        <item quantity="other">%1$d вложений</item>
+    </plurals>
+    <plurals name="mms_attachments_add_more_cd">
+        <item quantity="one">Выбрано %1$d вложение, добавить ещё</item>
+        <item quantity="few">Выбрано %1$d вложения, добавить ещё</item>
+        <item quantity="many">Выбрано %1$d вложений, добавить ещё</item>
+        <item quantity="other">Выбрано %1$d вложений, добавить ещё</item>
+    </plurals>
+    <plurals name="cloud_synced_messages_count">
+        <item quantity="one">Синхронизировано %1$d сообщение</item>
+        <item quantity="few">Синхронизировано %1$d сообщения</item>
+        <item quantity="many">Синхронизировано %1$d сообщений</item>
+        <item quantity="other">Синхронизировано %1$d сообщений</item>
+    </plurals>
+    <plurals name="relative_minutes_ago">
+        <item quantity="one">%1$d минуту назад</item>
+        <item quantity="few">%1$d минуты назад</item>
+        <item quantity="many">%1$d минут назад</item>
+        <item quantity="other">%1$d минут назад</item>
+    </plurals>
+    <plurals name="relative_hours_ago">
+        <item quantity="one">%1$d час назад</item>
+        <item quantity="few">%1$d часа назад</item>
+        <item quantity="many">%1$d часов назад</item>
+        <item quantity="other">%1$d часов назад</item>
+    </plurals>
+</resources>
