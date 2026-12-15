@@ -1,19 +1,30 @@
 package io.github.venompool888.capsulesms.sync;
 
+import android.security.NetworkSecurityPolicy;
+
+import io.github.venompool888.capsulesms.BuildConfig;
+
 import org.json.JSONException;
 import org.json.JSONObject;
 
-import java.io.BufferedReader;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
-import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URI;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.function.Predicate;
 
 final class CloudSyncApi {
     private static final int MAX_ENVELOPE_BYTES = 64 * 1024;
+    static final int MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
+
+    static String userAgent() {
+        String version = BuildConfig.VERSION_NAME;
+        return "CapsuleSMS-Android/" + (version == null || version.isBlank() ? "0.3.0" : version);
+    }
 
     static String normalizeServer(String raw) {
         String value = raw == null ? "" : raw.trim();
@@ -35,6 +46,41 @@ final class CloudSyncApi {
                     "未加密的 HTTP 只能用于本机或私有网络（如 Tailscale IP）。公网服务器请使用 HTTPS 地址。");
         } catch (RuntimeException error) {
             throw new IllegalArgumentException("服务器地址必须是完整的 HTTP(S) 地址");
+        }
+    }
+
+    /**
+     * Validates a server URL against both private-host rules and the active cleartext policy
+     * (derived from network_security_config.xml in runtime builds).
+     */
+    static String normalizeServer(String raw, Predicate<String> cleartextHostPolicy) {
+        String normalized = normalizeServer(raw);
+        URI uri = URI.create(normalized);
+        if ("http".equalsIgnoreCase(uri.getScheme())) {
+            String host = uri.getHost();
+            if (cleartextHostPolicy == null || host == null || !cleartextHostPolicy.test(host)) {
+                throw new IllegalArgumentException(
+                        "当前构建仅允许使用 HTTPS 连接（调试环境仅放行本机 127.0.0.1/localhost）。请改用 HTTPS 地址。");
+            }
+        }
+        return normalized;
+    }
+
+    static String normalizeServerForRuntime(String raw) {
+        return normalizeServer(raw, CloudSyncApi::isCleartextPermittedByPlatform);
+    }
+
+    private static boolean isCleartextPermittedByPlatform(String host) {
+        if (host == null || host.isBlank()) return false;
+        String bareHost = host;
+        if (bareHost.startsWith("[") && bareHost.endsWith("]")) {
+            bareHost = bareHost.substring(1, bareHost.length() - 1);
+        }
+        try {
+            NetworkSecurityPolicy policy = NetworkSecurityPolicy.getInstance();
+            return policy != null && policy.isCleartextTrafficPermitted(bareHost);
+        } catch (RuntimeException ignored) {
+            return false;
         }
     }
 
@@ -125,53 +171,68 @@ final class CloudSyncApi {
     private static JSONObject request(
             String server, String token, String method, String path, JSONObject body,
             int readTimeoutMs) throws Exception {
-        HttpURLConnection connection = (HttpURLConnection) new URL(server + path).openConnection();
-        connection.setConnectTimeout(15_000);
-        connection.setReadTimeout(readTimeoutMs);
-        connection.setRequestMethod(method);
-        connection.setRequestProperty("Accept", "application/json");
-        connection.setRequestProperty("User-Agent", "CapsuleSMS-Android/0.2");
-        if (token != null && !token.isBlank()) {
-            connection.setRequestProperty("Authorization", "Bearer " + token);
-        }
-        if (body != null) {
-            connection.setDoOutput(true);
-            connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
-            byte[] encoded = body.toString().getBytes(StandardCharsets.UTF_8);
-            connection.setFixedLengthStreamingMode(encoded.length);
-            try (OutputStream output = connection.getOutputStream()) {
-                output.write(encoded);
-            }
-        }
-        int status = connection.getResponseCode();
-        InputStream stream = status >= 400 ? connection.getErrorStream() : connection.getInputStream();
-        String response = read(stream);
-        connection.disconnect();
-        boolean ok = status >= 200 && status < 300;
-        JSONObject json;
+        String validatedServer = normalizeServerForRuntime(server);
+        HttpURLConnection connection = (HttpURLConnection) new URL(validatedServer + path).openConnection();
         try {
-            json = response.isBlank() ? new JSONObject() : new JSONObject(response);
-        } catch (JSONException notJson) {
-            // An error page (proxy, or an older server's HTML 404) still has a usable status.
-            if (ok) throw notJson;
-            json = new JSONObject();
+            connection.setInstanceFollowRedirects(false);
+            connection.setConnectTimeout(15_000);
+            connection.setReadTimeout(readTimeoutMs);
+            connection.setRequestMethod(method);
+            connection.setRequestProperty("Accept", "application/json");
+            connection.setRequestProperty("User-Agent", userAgent());
+            if (token != null && !token.isBlank()) {
+                connection.setRequestProperty("Authorization", "Bearer " + token);
+            }
+            if (body != null) {
+                connection.setDoOutput(true);
+                connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+                byte[] encoded = body.toString().getBytes(StandardCharsets.UTF_8);
+                connection.setFixedLengthStreamingMode(encoded.length);
+                try (OutputStream output = connection.getOutputStream()) {
+                    output.write(encoded);
+                }
+            }
+            int status = connection.getResponseCode();
+            if (status >= 300 && status < 400) {
+                throw new ApiException(status, "redirect_rejected",
+                        "服务器返回了重定向（" + status + "），出于安全考虑已拒绝");
+            }
+            InputStream stream = status >= 400 ? connection.getErrorStream() : connection.getInputStream();
+            String response = readBounded(stream, MAX_RESPONSE_BYTES);
+            boolean ok = status >= 200 && status < 300;
+            JSONObject json;
+            try {
+                json = response.isBlank() ? new JSONObject() : new JSONObject(response);
+            } catch (JSONException notJson) {
+                // An error page (proxy, or an older server's HTML 404) still has a usable status.
+                if (ok) throw notJson;
+                json = new JSONObject();
+            }
+            if (!ok) {
+                String message = json.optString("message", "服务器返回 " + status);
+                throw new ApiException(status, json.optString("error"), message);
+            }
+            return json;
+        } finally {
+            connection.disconnect();
         }
-        if (!ok) {
-            String message = json.optString("message", "服务器返回 " + status);
-            throw new ApiException(status, json.optString("error"), message);
-        }
-        return json;
     }
 
-    private static String read(InputStream stream) throws Exception {
+    static String readBounded(InputStream stream, int maxBytes) throws IOException {
         if (stream == null) return "";
-        StringBuilder value = new StringBuilder();
-        try (BufferedReader reader = new BufferedReader(
-                new InputStreamReader(stream, StandardCharsets.UTF_8))) {
-            String line;
-            while ((line = reader.readLine()) != null) value.append(line);
+        try (InputStream in = stream; ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            byte[] buffer = new byte[8192];
+            int total = 0;
+            int read;
+            while ((read = in.read(buffer)) != -1) {
+                total += read;
+                if (total > maxBytes) {
+                    throw new IOException("服务器响应过大（超过 " + maxBytes + " 字节）");
+                }
+                out.write(buffer, 0, read);
+            }
+            return out.toString(StandardCharsets.UTF_8);
         }
-        return value.toString();
     }
 
     static final class ApiException extends Exception {
@@ -181,11 +242,19 @@ final class CloudSyncApi {
         ApiException(int status, String code, String message) {
             super(message);
             this.status = status;
-            this.code = code;
+            this.code = code == null ? "" : code;
+        }
+
+        String errorCode() {
+            return code;
         }
 
         boolean isInvalidEnvelope() {
             return status == 413 && "invalid_envelope".equals(code);
+        }
+
+        boolean isAuthRevoked() {
+            return status == 401 || (status == 403 && !"target_not_authorized".equals(code));
         }
     }
 

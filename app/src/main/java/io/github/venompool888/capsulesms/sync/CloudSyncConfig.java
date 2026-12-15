@@ -5,9 +5,13 @@ import android.content.SharedPreferences;
 import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyProperties;
 import android.util.Base64;
+import android.util.Log;
+
+import org.json.JSONObject;
 
 import java.nio.charset.StandardCharsets;
 import java.security.KeyStore;
+import java.security.MessageDigest;
 
 import javax.crypto.Cipher;
 import javax.crypto.KeyGenerator;
@@ -17,15 +21,48 @@ import javax.crypto.spec.GCMParameterSpec;
 public final class CloudSyncConfig {
     private static final String PREFS = "cloud_sync_config";
     private static final String TOKEN_KEY_ALIAS = "capsule_cloud_token_v1";
+    private static final String KEY_AUTH_REVOKED = "auth_revoked";
+    private static final String KEY_PINNED_PEER_KEYS = "pinned_peer_keys";
+    private static final Object KEYSTORE_LOCK = new Object();
+    private static final Object PIN_LOCK = new Object();
 
     private final SharedPreferences prefs;
 
+    public enum PinStatus {
+        MATCHED,
+        PINNED_NEW,
+        MISMATCH,
+        INVALID_KEY
+    }
+
     public CloudSyncConfig(Context context) {
-        prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        this(context.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE));
+    }
+
+    CloudSyncConfig(SharedPreferences prefs) {
+        this.prefs = prefs;
+    }
+
+    public boolean hasStoredConnection() {
+        return !server().isBlank()
+                && !deviceId().isBlank()
+                && !prefs.getString("token_ciphertext", "").isBlank()
+                && !prefs.getString("token_iv", "").isBlank();
+    }
+
+    public boolean isAuthRevoked() {
+        return prefs.getBoolean(KEY_AUTH_REVOKED, false);
     }
 
     public boolean isConnected() {
-        return !server().isBlank() && !deviceId().isBlank() && !token().isBlank();
+        return !server().isBlank()
+                && !deviceId().isBlank()
+                && !isAuthRevoked()
+                && !token().isBlank();
+    }
+
+    public boolean isHealthyConnected() {
+        return isConnected() && lastError().isBlank();
     }
 
     public String server() { return prefs.getString("server", ""); }
@@ -35,12 +72,28 @@ public final class CloudSyncConfig {
     /** Errors are kept per channel so a clean upload doesn't hide a pull problem, or the reverse. */
     static final String UPLOAD = "upload";
     static final String PULL = "pull";
+    static final String KEYSTORE = "keystore";
+    static final String AUTH = "auth";
 
     /** The most recent error that a later clean run of the same channel hasn't cleared. */
-    String lastError() {
+    public String lastError() {
         String current = newestError(
                 prefs.getString("last_error_" + UPLOAD, ""), prefs.getLong("last_error_at_" + UPLOAD, 0),
                 prefs.getString("last_error_" + PULL, ""), prefs.getLong("last_error_at_" + PULL, 0));
+        long currentAt = Math.max(
+                prefs.getLong("last_error_at_" + UPLOAD, 0),
+                prefs.getLong("last_error_at_" + PULL, 0));
+        String keystoreError = prefs.getString("last_error_" + KEYSTORE, "");
+        long keystoreAt = prefs.getLong("last_error_at_" + KEYSTORE, 0);
+        if (!keystoreError.isBlank()) {
+            current = newestError(current, currentAt, keystoreError, keystoreAt);
+            currentAt = Math.max(currentAt, keystoreAt);
+        }
+        String authError = prefs.getString("last_error_" + AUTH, "");
+        long authAt = prefs.getLong("last_error_at_" + AUTH, 0);
+        if (!authError.isBlank()) {
+            current = newestError(current, currentAt, authError, authAt);
+        }
         // Until the first clean run removes it, still show an error left by an older build.
         return current.isBlank() ? prefs.getString("last_error", "") : current;
     }
@@ -50,6 +103,14 @@ public final class CloudSyncConfig {
                 .putString("last_error_" + channel, message)
                 .putLong("last_error_at_" + channel, System.currentTimeMillis())
                 .apply();
+    }
+
+    void markAuthRevoked(String message) {
+        prefs.edit()
+                .putBoolean(KEY_AUTH_REVOKED, true)
+                .putString("last_error_" + AUTH, message)
+                .putLong("last_error_at_" + AUTH, System.currentTimeMillis())
+                .commit();
     }
 
     /** Clears the channel's error unless it was recorded at or after {@code runStartedAt}. */
@@ -81,6 +142,8 @@ public final class CloudSyncConfig {
             byte[] clear = cipher.doFinal(Base64.decode(encoded, Base64.NO_WRAP));
             return new String(clear, StandardCharsets.UTF_8);
         } catch (Exception error) {
+            Log.e("CapsuleCloudSync", "Failed to decrypt stored device token", error);
+            recordError(KEYSTORE, "无法读取已保存的云同步令牌（密钥库异常），请重新连接服务器");
             return "";
         }
     }
@@ -90,37 +153,136 @@ public final class CloudSyncConfig {
             Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
             cipher.init(Cipher.ENCRYPT_MODE, tokenKey());
             byte[] encrypted = cipher.doFinal(token.getBytes(StandardCharsets.UTF_8));
-            prefs.edit()
+            boolean committed = prefs.edit()
                     .putString("server", server)
                     .putString("device_id", deviceId)
                     .putString("account", account)
                     .putString("token_iv", Base64.encodeToString(cipher.getIV(), Base64.NO_WRAP))
                     .putString("token_ciphertext", Base64.encodeToString(encrypted, Base64.NO_WRAP))
-                    .apply();
+                    .remove(KEY_AUTH_REVOKED)
+                    .remove("last_error_" + KEYSTORE)
+                    .remove("last_error_at_" + KEYSTORE)
+                    .remove("last_error_" + AUTH)
+                    .remove("last_error_at_" + AUTH)
+                    .commit();
+            if (!committed) {
+                throw new IllegalStateException("无法持久化云同步连接配置");
+            }
+        } catch (IllegalStateException error) {
+            throw error;
         } catch (Exception error) {
             throw new IllegalStateException("无法安全保存设备令牌", error);
         }
     }
 
     public void clear() {
-        prefs.edit().clear().apply();
+        synchronized (PIN_LOCK) {
+            prefs.edit().clear().commit();
+        }
+    }
+
+    public String pinnedPeerKey(String deviceId) {
+        if (deviceId == null || deviceId.isBlank()) return null;
+        synchronized (PIN_LOCK) {
+            JSONObject pins = readPinnedKeys();
+            String value = pins.optString(deviceId, "");
+            return value.isBlank() ? null : value;
+        }
+    }
+
+    /**
+     * Trust-On-First-Use (TOFU) verification for a peer's public key.
+     * Pins the key synchronously on first sight and rejects silent key changes.
+     */
+    public PinStatus verifyOrPinPeerKey(String deviceId, String publicKey) {
+        if (deviceId == null || deviceId.isBlank() || publicKey == null || publicKey.isBlank()) {
+            return PinStatus.INVALID_KEY;
+        }
+        String normalized = publicKey.trim();
+        synchronized (PIN_LOCK) {
+            JSONObject pins = readPinnedKeys();
+            String existing = pins.optString(deviceId, "");
+            if (existing.isBlank()) {
+                try {
+                    pins.put(deviceId, normalized);
+                    if (!prefs.edit().putString(KEY_PINNED_PEER_KEYS, pins.toString()).commit()) {
+                        throw new IllegalStateException("无法保存对端设备公钥钉扎记录");
+                    }
+                    return PinStatus.PINNED_NEW;
+                } catch (IllegalStateException error) {
+                    throw error;
+                } catch (Exception error) {
+                    throw new IllegalStateException("无法保存对端设备公钥钉扎记录", error);
+                }
+            }
+            boolean equal = MessageDigest.isEqual(
+                    existing.getBytes(StandardCharsets.UTF_8),
+                    normalized.getBytes(StandardCharsets.UTF_8));
+            return equal ? PinStatus.MATCHED : PinStatus.MISMATCH;
+        }
+    }
+
+    /** Explicitly replaces a peer's pinned public key after manual user verification. */
+    public void trustPeerKey(String deviceId, String publicKey) {
+        if (deviceId == null || deviceId.isBlank() || publicKey == null || publicKey.isBlank()) {
+            return;
+        }
+        synchronized (PIN_LOCK) {
+            JSONObject pins = readPinnedKeys();
+            try {
+                pins.put(deviceId, publicKey.trim());
+                prefs.edit().putString(KEY_PINNED_PEER_KEYS, pins.toString()).commit();
+            } catch (Exception ignored) {}
+        }
+    }
+
+    public static String keyFingerprint(String publicKeyBase64) {
+        if (publicKeyBase64 == null || publicKeyBase64.isBlank()) return "—";
+        try {
+            byte[] keyBytes;
+            try {
+                keyBytes = java.util.Base64.getDecoder().decode(publicKeyBase64.trim());
+            } catch (IllegalArgumentException ignored) {
+                keyBytes = publicKeyBase64.trim().getBytes(StandardCharsets.UTF_8);
+            }
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(keyBytes);
+            StringBuilder out = new StringBuilder(19);
+            for (int i = 0; i < 8; i++) {
+                if (i > 0 && i % 2 == 0) out.append('-');
+                out.append(String.format(java.util.Locale.ROOT, "%02X", digest[i] & 0xFF));
+            }
+            return out.toString();
+        } catch (Exception ignored) {
+            return "—";
+        }
+    }
+
+    private JSONObject readPinnedKeys() {
+        String raw = prefs.getString(KEY_PINNED_PEER_KEYS, "{}");
+        try {
+            return raw == null || raw.isBlank() ? new JSONObject() : new JSONObject(raw);
+        } catch (Exception ignored) {
+            return new JSONObject();
+        }
     }
 
     private SecretKey tokenKey() throws Exception {
-        KeyStore keyStore = KeyStore.getInstance("AndroidKeyStore");
-        keyStore.load(null);
-        if (keyStore.containsAlias(TOKEN_KEY_ALIAS)) {
-            return (SecretKey) keyStore.getKey(TOKEN_KEY_ALIAS, null);
+        synchronized (KEYSTORE_LOCK) {
+            KeyStore keyStore = KeyStore.getInstance("AndroidKeyStore");
+            keyStore.load(null);
+            if (keyStore.containsAlias(TOKEN_KEY_ALIAS)) {
+                return (SecretKey) keyStore.getKey(TOKEN_KEY_ALIAS, null);
+            }
+            KeyGenerator generator = KeyGenerator.getInstance(
+                    KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore");
+            generator.init(new KeyGenParameterSpec.Builder(
+                    TOKEN_KEY_ALIAS,
+                    KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
+                    .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                    .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                    .setKeySize(256)
+                    .build());
+            return generator.generateKey();
         }
-        KeyGenerator generator = KeyGenerator.getInstance(
-                KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore");
-        generator.init(new KeyGenParameterSpec.Builder(
-                TOKEN_KEY_ALIAS,
-                KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
-                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-                .setKeySize(256)
-                .build());
-        return generator.generateKey();
     }
 }

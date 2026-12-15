@@ -9,65 +9,93 @@ import android.provider.Telephony;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 public final class TrashStore {
     private static final String PREFS = "sms_trash";
     private static final String KEY_MESSAGES = "messages";
     private static final String KEY_RETENTION_DAYS = "retention_days";
+    private static final Object LOCK = new Object();
     public static final int DEFAULT_RETENTION_DAYS = 30;
+    static final int MAX_ENTRIES = 500;
+    static final int MAX_JSON_BYTES = 2 * 1024 * 1024;
 
     private final Context context;
     private final SharedPreferences preferences;
 
     public TrashStore(Context context) {
         this.context = context.getApplicationContext();
-        preferences = this.context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        this.preferences = this.context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
 
-    public synchronized List<Entry> all() {
-        List<Entry> result = readEntries();
-        result.sort(Comparator.comparingLong(Entry::deletedAt).reversed());
-        return result;
+    TrashStore(SharedPreferences preferences) {
+        this.context = null;
+        this.preferences = preferences;
     }
 
-    public synchronized void add(Entry entry) {
-        List<Entry> values = readEntries();
-        values.add(entry);
-        writeEntries(values);
+    public List<Entry> all() {
+        synchronized (LOCK) {
+            List<Entry> result = readEntries();
+            result.sort(Comparator.comparingLong(Entry::deletedAt).reversed());
+            return result;
+        }
     }
 
-    public synchronized void addAll(List<Entry> entries) {
-        if (entries.isEmpty()) return;
-        List<Entry> values = readEntries();
-        values.addAll(entries);
-        writeEntries(values);
+    public void add(Entry entry) {
+        if (entry == null) return;
+        synchronized (LOCK) {
+            List<Entry> values = readEntries();
+            values.add(entry);
+            writeEntries(values);
+        }
     }
 
-    public synchronized void remove(String trashId) {
-        List<Entry> values = readEntries();
-        values.removeIf(value -> value.trashId.equals(trashId));
-        writeEntries(values);
+    public void addAll(List<Entry> entries) {
+        if (entries == null || entries.isEmpty()) return;
+        synchronized (LOCK) {
+            List<Entry> values = readEntries();
+            values.addAll(entries);
+            writeEntries(values);
+        }
     }
 
-    public synchronized void removeAll(List<Entry> entries) {
-        if (entries.isEmpty()) return;
-        java.util.Set<String> ids = new java.util.HashSet<>();
+    public void remove(String trashId) {
+        if (trashId == null) return;
+        synchronized (LOCK) {
+            List<Entry> values = readEntries();
+            if (values.removeIf(value -> value.trashId.equals(trashId))) {
+                writeEntries(values);
+            }
+        }
+    }
+
+    public void removeAll(List<Entry> entries) {
+        if (entries == null || entries.isEmpty()) return;
+        Set<String> ids = new HashSet<>();
         for (Entry entry : entries) ids.add(entry.trashId);
-        List<Entry> values = readEntries();
-        values.removeIf(value -> ids.contains(value.trashId));
-        writeEntries(values);
+        synchronized (LOCK) {
+            List<Entry> values = readEntries();
+            if (values.removeIf(value -> ids.contains(value.trashId))) {
+                writeEntries(values);
+            }
+        }
     }
 
-    public synchronized boolean restore(String trashId) {
+    public boolean restore(String trashId) {
+        if (context == null || trashId == null) return false;
         Entry target = null;
-        for (Entry entry : readEntries()) {
-            if (entry.trashId.equals(trashId)) {
-                target = entry;
-                break;
+        synchronized (LOCK) {
+            for (Entry entry : readEntries()) {
+                if (entry.trashId.equals(trashId)) {
+                    target = entry;
+                    break;
+                }
             }
         }
         if (target == null) return false;
@@ -94,15 +122,17 @@ public final class TrashStore {
         purgeExpired();
     }
 
-    public synchronized int purgeExpired() {
+    public int purgeExpired() {
         int days = retentionDays();
         if (days == 0) return 0;
         long cutoff = System.currentTimeMillis() - days * 24L * 60L * 60L * 1000L;
-        List<Entry> values = readEntries();
-        int before = values.size();
-        values.removeIf(value -> value.deletedAt < cutoff);
-        if (values.size() != before) writeEntries(values);
-        return before - values.size();
+        synchronized (LOCK) {
+            List<Entry> values = readEntries();
+            int before = values.size();
+            values.removeIf(value -> value.deletedAt < cutoff);
+            if (values.size() != before) writeEntries(values);
+            return before - values.size();
+        }
     }
 
     private List<Entry> readEntries() {
@@ -110,15 +140,38 @@ public final class TrashStore {
         String raw = preferences.getString(KEY_MESSAGES, "[]");
         try {
             JSONArray values = new JSONArray(raw);
-            for (int i = 0; i < values.length(); i++) result.add(Entry.fromJson(values.getJSONObject(i)));
+            for (int i = 0; i < values.length(); i++) {
+                result.add(Entry.fromJson(values.getJSONObject(i)));
+            }
         } catch (Exception ignored) {}
         return result;
     }
 
     private void writeEntries(List<Entry> entries) {
+        List<Entry> bounded = enforceLimits(entries, MAX_ENTRIES, MAX_JSON_BYTES);
         JSONArray values = new JSONArray();
-        for (Entry entry : entries) values.put(entry.toJson());
+        for (Entry entry : bounded) values.put(entry.toJson());
         preferences.edit().putString(KEY_MESSAGES, values.toString()).commit();
+    }
+
+    static List<Entry> enforceLimits(List<Entry> entries, int maxEntries, int maxBytes) {
+        List<Entry> copy = new ArrayList<>(entries);
+        // Keep newest-deleted entries when evicting to stay within count & SharedPreferences byte bounds.
+        copy.sort(Comparator.comparingLong(Entry::deletedAt).reversed());
+        if (copy.size() > maxEntries) {
+            copy = new ArrayList<>(copy.subList(0, maxEntries));
+        }
+        int totalBytes = 2; // "[]"
+        List<Entry> kept = new ArrayList<>(copy.size());
+        for (Entry entry : copy) {
+            int entryBytes = entry.toJson().toString().getBytes(StandardCharsets.UTF_8).length + 1;
+            if (!kept.isEmpty() && totalBytes + entryBytes > maxBytes) {
+                break;
+            }
+            kept.add(entry);
+            totalBytes += entryBytes;
+        }
+        return kept;
     }
 
     private static Uri destinationForType(int type) {

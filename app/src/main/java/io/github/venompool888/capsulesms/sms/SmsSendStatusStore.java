@@ -11,6 +11,7 @@ import java.util.Map;
 /** Small durable aggregation store for multipart SmsManager callbacks. */
 final class SmsSendStatusStore {
     private static final String PREFS = "sms_send_status";
+    private static final Object LOCK = new Object();
     /**
      * Entries normally go once the delivery report arrives, but failed sends and carriers
      * without delivery reports never send one. Anything untouched this long is dropped.
@@ -19,33 +20,42 @@ final class SmsSendStatusStore {
     private final SharedPreferences preferences;
 
     SmsSendStatusStore(Context context) {
-        preferences = context.getApplicationContext()
-                .getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        this(context.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE));
     }
 
-    synchronized Aggregate recordSent(
-            long id, int part, int count, boolean success, int errorCode) {
-        return record(id, "sent", part, count, success, errorCode);
+    SmsSendStatusStore(SharedPreferences preferences) {
+        this.preferences = preferences;
     }
 
-    synchronized Aggregate recordDelivered(
-            long id, int part, int count, boolean success, int errorCode) {
-        return record(id, "delivered", part, count, success, errorCode);
+    Aggregate recordSent(long id, int part, int count, boolean success, int errorCode) {
+        synchronized (LOCK) {
+            return record(id, "sent", part, count, success, errorCode);
+        }
     }
 
-    synchronized void clear(long id) {
-        preferences.edit().remove(Long.toString(id)).apply();
+    Aggregate recordDelivered(long id, int part, int count, boolean success, int errorCode) {
+        synchronized (LOCK) {
+            return record(id, "delivered", part, count, success, errorCode);
+        }
     }
 
-    synchronized boolean claimUpload(long id) {
-        String key = Long.toString(id);
-        try {
-            JSONObject state = new JSONObject(preferences.getString(key, "{}"));
-            if (state.optBoolean("uploaded", false)) return false;
-            state.put("uploaded", true);
-            preferences.edit().putString(key, state.toString()).commit();
-            return true;
-        } catch (Exception ignored) { return false; }
+    void clear(long id) {
+        synchronized (LOCK) {
+            preferences.edit().remove(Long.toString(id)).apply();
+        }
+    }
+
+    boolean claimUpload(long id) {
+        synchronized (LOCK) {
+            String key = Long.toString(id);
+            try {
+                JSONObject state = new JSONObject(preferences.getString(key, "{}"));
+                if (state.optBoolean("uploaded", false)) return false;
+                state.put("uploaded", true);
+                preferences.edit().putString(key, state.toString()).commit();
+                return true;
+            } catch (Exception ignored) { return false; }
+        }
     }
 
     private Aggregate record(

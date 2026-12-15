@@ -25,6 +25,7 @@ import java.util.function.IntConsumer;
 import java.util.function.IntFunction;
 
 public final class TypographySettingsActivity extends Activity {
+    private static final String STATE_INBOX_TAB = "selected_inbox_tab";
     private UiPalette palette;
     private LayoutProfile layoutProfile;
     private TypographyPreferences typography;
@@ -106,10 +107,18 @@ public final class TypographySettingsActivity extends Activity {
             Motion.performTick(v);
             showPage(false);
         });
-        showPage(true);
+        if (state != null) {
+            selectedInboxTab = state.getBoolean(STATE_INBOX_TAB, true);
+        }
+        showPage(selectedInboxTab);
         tabsInitialized = true;
         setContentView(scroll);
         scroll.requestApplyInsets();
+    }
+
+    @Override protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putBoolean(STATE_INBOX_TAB, selectedInboxTab);
     }
 
     private void showPage(boolean inbox) {
@@ -136,8 +145,8 @@ public final class TypographySettingsActivity extends Activity {
         pageContent.addView(sectionTitle("消息列表预览"));
         LinearLayout preview = previewCard();
         List<InboxPreviewRow> rows = new ArrayList<>();
-        rows.add(inboxPreviewRow("+61 403 661 662", "来自 OPPO C · 收到一条新短信", "12:25"));
-        rows.add(inboxPreviewRow("CloudRefreshTest", "CloudRefreshProof_20260816", "周六"));
+        rows.add(inboxPreviewRow("138 0000 0000", "来自备用设备 · 收到一条新短信", "12:25"));
+        rows.add(inboxPreviewRow("验证码示例", "【胶囊示例】您的验证码为 482913，5 分钟内有效", "周六"));
         rows.add(inboxPreviewRow("10086", "【到期提醒】尊敬的客户，您的套餐即将到期…", "周六"));
         for (InboxPreviewRow value : rows) preview.addView(value.root);
         pageContent.addView(preview, previewParams());
@@ -177,7 +186,7 @@ public final class TypographySettingsActivity extends Activity {
     private void buildConversationPage() {
         pageContent.addView(sectionTitle("会话界面预览"));
         LinearLayout preview = previewCard();
-        TextView header = text("+61 403 661 662", 16, palette.textPrimary);
+        TextView header = text("138 0000 0000", 16, palette.textPrimary);
         header.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         header.setPadding(dp(6), 0, dp(6), dp(10));
         preview.addView(header);

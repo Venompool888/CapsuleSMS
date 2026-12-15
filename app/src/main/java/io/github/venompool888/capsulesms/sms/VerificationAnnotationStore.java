@@ -37,7 +37,7 @@ public final class VerificationAnnotationStore {
         try {
             JSONObject value = new JSONObject(raw);
             String code = value.optString("code", "").trim();
-            return code.isEmpty() ? null : new Annotation(code);
+            return code.isEmpty() ? null : new Annotation(code, -1, -1);
         } catch (Exception ignored) {
             return null;
         }
@@ -54,7 +54,7 @@ public final class VerificationAnnotationStore {
         }
         OtpParser.Result parsed = OtpParser.parse(body);
         Annotation automatic = parsed.status() == OtpParser.Result.Status.SUCCESS
-                ? new Annotation(parsed.code()) : null;
+                ? new Annotation(parsed.code(), parsed.start(), parsed.end()) : null;
         if (messageId >= 0) {
             if (automatic == null) automaticMisses.add(messageId);
             else automaticCache.put(messageId, automatic);
@@ -64,8 +64,22 @@ public final class VerificationAnnotationStore {
 
     public static final class Annotation {
         private final String code;
+        private final int start;
+        private final int end;
 
-        Annotation(String code) { this.code = code; }
+        Annotation(String code) {
+            this(code, -1, -1);
+        }
+
+        Annotation(String code, int start, int end) {
+            this.code = code;
+            this.start = start;
+            this.end = end;
+        }
+
         public String code() { return code; }
+        public int start() { return start; }
+        public int end() { return end; }
+        public boolean hasRange() { return start >= 0 && end > start; }
     }
 }

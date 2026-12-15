@@ -13,9 +13,19 @@ public final class CloudSyncJobService extends JobService {
         executor.execute(() -> {
             boolean retry = false;
             try {
-                if (new CloudSyncConfig(this).isConnected()) {
+                CloudSyncConfig config = new CloudSyncConfig(this);
+                if (config.isConnected()) {
                     CloudSyncEngine.flushOutbox(this);
                     CloudSyncEngine.pull(this);
+                } else if (config.isAuthRevoked()) {
+                    CloudSyncScheduler.cancel(this);
+                }
+            } catch (CloudSyncApi.ApiException error) {
+                if (error.isAuthRevoked()) {
+                    CloudRealtimeService.handleAuthRevoked(this, error);
+                    retry = false;
+                } else {
+                    retry = true;
                 }
             } catch (Exception error) {
                 retry = true;
@@ -26,7 +36,7 @@ public final class CloudSyncJobService extends JobService {
     }
 
     @Override public boolean onStopJob(JobParameters params) {
-        return true;
+        return !new CloudSyncConfig(this).isAuthRevoked();
     }
 
     @Override public void onDestroy() {

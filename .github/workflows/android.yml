@@ -27,5 +27,5 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Run unit tests and build debug APK
-        run: ./gradlew testDebugUnitTest assembleDebug
+      - name: Run unit tests, lint, and build debug/release APKs
+        run: ./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease -PallowUnsignedRelease=true --no-daemon

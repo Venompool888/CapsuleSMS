@@ -13,8 +13,10 @@ public final class CloudSyncScheduler {
     private static final long FIFTEEN_MINUTES = 15L * 60L * 1000L;
 
     public static void schedulePeriodic(Context context) {
-        if (!new CloudSyncConfig(context).isConnected()) return;
+        CloudSyncConfig config = new CloudSyncConfig(context);
+        if (!config.isConnected() || config.isAuthRevoked()) return;
         JobScheduler scheduler = context.getSystemService(JobScheduler.class);
+        if (scheduler == null) return;
         JobInfo job = new JobInfo.Builder(
                 PERIODIC_JOB_ID, new ComponentName(context, CloudSyncJobService.class))
                 .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
@@ -25,8 +27,10 @@ public final class CloudSyncScheduler {
     }
 
     public static void scheduleImmediate(Context context) {
-        if (!new CloudSyncConfig(context).isConnected()) return;
+        CloudSyncConfig config = new CloudSyncConfig(context);
+        if (!config.isConnected() || config.isAuthRevoked()) return;
         JobScheduler scheduler = context.getSystemService(JobScheduler.class);
+        if (scheduler == null) return;
         JobInfo job = new JobInfo.Builder(
                 IMMEDIATE_JOB_ID, new ComponentName(context, CloudSyncJobService.class))
                 .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
@@ -37,7 +41,8 @@ public final class CloudSyncScheduler {
     }
 
     public static void startRealtime(Context context) {
-        if (!new CloudSyncConfig(context).isConnected()) return;
+        CloudSyncConfig config = new CloudSyncConfig(context);
+        if (!config.isConnected() || config.isAuthRevoked()) return;
         Intent service = new Intent(context, CloudRealtimeService.class);
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -53,8 +58,10 @@ public final class CloudSyncScheduler {
 
     public static void cancel(Context context) {
         JobScheduler scheduler = context.getSystemService(JobScheduler.class);
-        scheduler.cancel(PERIODIC_JOB_ID);
-        scheduler.cancel(IMMEDIATE_JOB_ID);
+        if (scheduler != null) {
+            scheduler.cancel(PERIODIC_JOB_ID);
+            scheduler.cancel(IMMEDIATE_JOB_ID);
+        }
         context.stopService(new Intent(context, CloudRealtimeService.class));
     }
 

@@ -263,25 +263,39 @@ public final class SmsRepository {
     }
 
     public int moveToTrash(Context context, Set<Long> messageIds) {
+        if (messageIds == null || messageIds.isEmpty()) return 0;
         TrashStore trash = new TrashStore(context);
-        int moved = 0;
+        List<TrashStore.Entry> staged = new ArrayList<>();
+        List<Long> stagedIds = new ArrayList<>();
+        long deletedAt = System.currentTimeMillis();
         String[] projection = {
                 "_id", "address", "body", "date", "type", "read", "seen", "sub_id"
         };
         for (long id : messageIds) {
+            if (id < 0) continue;
             try (Cursor cursor = resolver.query(SMS_URI, projection, "_id = ?",
                     new String[]{Long.toString(id)}, null)) {
                 if (cursor == null || !cursor.moveToFirst()) continue;
-                TrashStore.Entry entry = new TrashStore.Entry(
+                staged.add(new TrashStore.Entry(
                         cursor.getLong(0), safe(cursor.getString(1), "未知号码"),
                         safe(cursor.getString(2), ""), cursor.getLong(3), cursor.getInt(4),
                         cursor.getInt(5), cursor.getInt(6), cursor.getInt(7),
-                        System.currentTimeMillis());
-                trash.add(entry);
-                int deleted = resolver.delete(SMS_URI, "_id = ?", new String[]{Long.toString(id)});
-                if (deleted == 1) moved++;
-                else trash.remove(entry.trashId());
+                        deletedAt));
+                stagedIds.add(id);
             }
+        }
+        if (staged.isEmpty()) return 0;
+        trash.addAll(staged);
+        int moved = 0;
+        List<TrashStore.Entry> rollback = new ArrayList<>();
+        for (int i = 0; i < stagedIds.size(); i++) {
+            int deleted = resolver.delete(
+                    SMS_URI, "_id = ?", new String[]{Long.toString(stagedIds.get(i))});
+            if (deleted == 1) moved++;
+            else rollback.add(staged.get(i));
+        }
+        if (!rollback.isEmpty()) {
+            trash.removeAll(rollback);
         }
         return moved;
     }

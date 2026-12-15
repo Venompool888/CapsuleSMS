@@ -11,11 +11,13 @@ import android.view.Gravity;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.widget.LinearLayout;
+import android.widget.Switch;
 import android.widget.TextView;
 
 import io.github.venompool888.capsulesms.FluidRibbonDrawables;
 import io.github.venompool888.capsulesms.TypographySettingsActivity;
 import io.github.venompool888.capsulesms.UiPalette;
+import io.github.venompool888.capsulesms.sms.SmsSender;
 import io.github.venompool888.capsulesms.ui.motion.Motion;
 
 public final class AdvancedSettingsActivity extends Activity {
@@ -99,6 +101,41 @@ public final class AdvancedSettingsActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         typographyParams.setMargins(0, dp(12), 0, 0);
         root.addView(typography, typographyParams);
+
+        LinearLayout deliveryCard = new LinearLayout(this);
+        deliveryCard.setOrientation(LinearLayout.HORIZONTAL);
+        deliveryCard.setGravity(Gravity.CENTER_VERTICAL);
+        deliveryCard.setPadding(dp(18), dp(16), dp(18), dp(16));
+        deliveryCard.setBackground(FluidRibbonDrawables.borderedCard(
+                palette.surface, palette.border, dp(22), dp(1)));
+        LinearLayout deliveryCopy = new LinearLayout(this);
+        deliveryCopy.setOrientation(LinearLayout.VERTICAL);
+        TextView deliveryTitle = text("运营商送达报告", 18, palette.textPrimary);
+        deliveryTitle.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        TextView deliverySubtitle = text("默认关闭。开启后请求运营商送达回执（部分运营商可能额外收费）", 13,
+                palette.textSecondary);
+        deliverySubtitle.setPadding(0, dp(6), 0, 0);
+        deliveryCopy.addView(deliveryTitle);
+        deliveryCopy.addView(deliverySubtitle);
+        deliveryCard.addView(deliveryCopy, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        Switch deliverySwitch = new Switch(this);
+        deliverySwitch.setShowText(false);
+        deliverySwitch.setChecked(SmsSender.isDeliveryReportEnabled(this));
+        deliverySwitch.setContentDescription("运营商送达报告");
+        deliverySwitch.setOnCheckedChangeListener((button, checked) -> {
+            Motion.performTick(button);
+            SmsSender.setDeliveryReportEnabled(this, checked);
+        });
+        LinearLayout.LayoutParams switchParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        switchParams.setMargins(dp(12), 0, 0, 0);
+        deliveryCard.addView(deliverySwitch, switchParams);
+        LinearLayout.LayoutParams deliveryParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        deliveryParams.setMargins(0, dp(12), 0, 0);
+        root.addView(deliveryCard, deliveryParams);
+
         setContentView(root);
         root.requestApplyInsets();
         if (Motion.isEnabled(this)) {

@@ -7,6 +7,10 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+
 public final class CloudSyncApiTest {
     private static final int CIPHERTEXT_LENGTH_AT_LIMIT = 65_536 - "{\"ciphertext\":\"\"}".length();
 
@@ -70,6 +74,43 @@ public final class CloudSyncApiTest {
         assertFalse(new CloudSyncApi.ApiException(413, "", "payload too large").isInvalidEnvelope());
         assertFalse(new CloudSyncApi.ApiException(413, "request_too_large", "too large").isInvalidEnvelope());
         assertFalse(new CloudSyncApi.ApiException(500, "invalid_envelope", "retry").isInvalidEnvelope());
+    }
+
+    @Test public void cleartextPolicyAlignsWithReleaseAndDebugNetworkSecurityConfig() {
+        // Release policy: cleartext disallowed for every host.
+        assertEquals("https://sync.example.com",
+                CloudSyncApi.normalizeServer("https://sync.example.com", host -> false));
+        assertThrows(IllegalArgumentException.class,
+                () -> CloudSyncApi.normalizeServer("http://127.0.0.1:8787", host -> false));
+        assertThrows(IllegalArgumentException.class,
+                () -> CloudSyncApi.normalizeServer("http://100.64.0.1:8445", host -> false));
+
+        // Debug policy: only 127.0.0.1 and localhost permitted over HTTP.
+        java.util.function.Predicate<String> debugPolicy =
+                host -> "127.0.0.1".equals(host) || "localhost".equalsIgnoreCase(host);
+        assertEquals("http://127.0.0.1:8787",
+                CloudSyncApi.normalizeServer("http://127.0.0.1:8787", debugPolicy));
+        assertEquals("http://localhost:8787",
+                CloudSyncApi.normalizeServer("http://localhost:8787", debugPolicy));
+        assertThrows(IllegalArgumentException.class,
+                () -> CloudSyncApi.normalizeServer("http://100.64.0.1:8445", debugPolicy));
+    }
+
+    @Test public void readBoundedAcceptsAtLimitAndRejectsOneByteOver() throws Exception {
+        byte[] exact = "a".repeat(128).getBytes(StandardCharsets.UTF_8);
+        assertEquals(128, CloudSyncApi.readBounded(new ByteArrayInputStream(exact), 128).length());
+
+        byte[] over = "a".repeat(129).getBytes(StandardCharsets.UTF_8);
+        assertThrows(IOException.class,
+                () -> CloudSyncApi.readBounded(new ByteArrayInputStream(over), 128));
+    }
+
+    @Test public void userAgentTracksPackageVersionAndAuthRevokedDistinguishesRoute403() {
+        assertTrue(CloudSyncApi.userAgent().startsWith("CapsuleSMS-Android/0.3."));
+        assertTrue(new CloudSyncApi.ApiException(401, "unauthorized", "revoked").isAuthRevoked());
+        assertTrue(new CloudSyncApi.ApiException(403, "user_disabled", "disabled").isAuthRevoked());
+        assertFalse(new CloudSyncApi.ApiException(403, "target_not_authorized", "no remote send").isAuthRevoked());
+        assertFalse(new CloudSyncApi.ApiException(503, "", "unavailable").isAuthRevoked());
     }
 
     private static String envelope(String ciphertext) {

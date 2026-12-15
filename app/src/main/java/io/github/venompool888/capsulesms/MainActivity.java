@@ -62,20 +62,22 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import io.github.venompool888.capsulesms.sms.CloudMessageOriginStore;
 import io.github.venompool888.capsulesms.sms.CopyOtpReceiver;
+import io.github.venompool888.capsulesms.sms.MmsSender;
 import io.github.venompool888.capsulesms.sms.SmsDeliverReceiver;
 import io.github.venompool888.capsulesms.sms.SmsModels;
 import io.github.venompool888.capsulesms.sms.SmsRepository;
 import io.github.venompool888.capsulesms.sms.SmsSender;
-import io.github.venompool888.capsulesms.sms.MmsSender;
-import io.github.venompool888.capsulesms.sms.CloudMessageOriginStore;
+import io.github.venompool888.capsulesms.sms.SmsUriParser;
 import io.github.venompool888.capsulesms.sms.TrashCleanupScheduler;
 import io.github.venompool888.capsulesms.sms.TrashStore;
 import io.github.venompool888.capsulesms.sms.VerificationAnnotationStore;
 import io.github.venompool888.capsulesms.sync.AdvancedSettingsActivity;
+import io.github.venompool888.capsulesms.sync.CloudSyncActivity;
 import io.github.venompool888.capsulesms.sync.CloudSyncConfig;
-import io.github.venompool888.capsulesms.sync.CloudSyncScheduler;
 import io.github.venompool888.capsulesms.sync.CloudSyncEngine;
+import io.github.venompool888.capsulesms.sync.CloudSyncScheduler;
 import io.github.venompool888.capsulesms.ui.motion.Motion;
 import io.github.venompool888.capsulesms.ui.motion.RollingNumberView;
 import io.github.venompool888.capsulesms.ui.motion.SwipeToDeleteTouchHelper;
@@ -115,6 +117,16 @@ public final class MainActivity extends Activity {
     private static final int OLDER_MESSAGES_TRIGGER_DP = 240;
     private static final String SNAPSHOT_PREFS = "inbox_snapshot";
     private static final String SNAPSHOT_KEY = "conversations";
+    private static final String STATE_SHOWING_TRASH = "state_showing_trash";
+    private static final String STATE_CURRENT_ADDRESS = "state_current_address";
+    private static final String STATE_CURRENT_THREAD_ID = "state_current_thread_id";
+    private static final String STATE_CURRENT_RECIPIENTS = "state_current_recipients";
+    private static final String STATE_COMPOSER_DRAFT = "state_composer_draft";
+    private static final String STATE_COMPOSER_ADDRESS = "state_composer_address";
+    private static final String STATE_SELECTED_SUB_ID = "state_selected_sub_id";
+    private static final String STATE_USE_REMOTE_REPLY = "state_use_remote_reply";
+    private static final String STATE_REMOTE_REPLY_OVERRIDDEN = "state_remote_reply_overridden";
+    private static final int MAX_CONTACTS_TO_RESOLVE = 500;
     private final ExecutorService io = Executors.newFixedThreadPool(2);
     private UiPalette palette;
     private LayoutProfile layoutProfile;
@@ -133,6 +145,15 @@ public final class MainActivity extends Activity {
     private final List<SimChoice> simChoices = new ArrayList<>();
     private int selectedSubscriptionId = SubscriptionManager.INVALID_SUBSCRIPTION_ID;
     private CloudMessageOriginStore.Origin currentRemoteOrigin;
+    private boolean useRemoteReply;
+    private boolean remoteReplyOverridden;
+    private LinearLayout activeRouteBar;
+    private boolean activeRouteBarAllowsRemote;
+    private String pendingComposerDraft;
+    private String pendingComposerAddress;
+    private LinearLayout inboxSyncBadge;
+    private View inboxSyncDot;
+    private TextView inboxSyncLabel;
     private EditText activeComposerBody;
     private EditText composerAddressInput;
     private final List<SmsModels.Attachment> pendingAttachments = new ArrayList<>();
@@ -208,11 +229,55 @@ public final class MainActivity extends Activity {
         getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
                 OnBackInvokedDispatcher.PRIORITY_DEFAULT, backCallback);
         verificationAnnotations = new VerificationAnnotationStore(this);
-        handleLaunchIntent(getIntent());
-        new TrashStore(this).purgeExpired();
+        if (state != null) {
+            restoreSavedState(state);
+        } else {
+            handleLaunchIntent(getIntent());
+        }
+        io.execute(() -> new TrashStore(this).purgeExpired());
         TrashCleanupScheduler.schedule(this);
         CloudSyncScheduler.schedulePeriodic(this);
         ensureSmsRole();
+    }
+
+    @Override protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putBoolean(STATE_SHOWING_TRASH, showingTrash);
+        if (currentAddress != null) {
+            outState.putString(STATE_CURRENT_ADDRESS, currentAddress);
+        }
+        outState.putLong(STATE_CURRENT_THREAD_ID, currentThreadId);
+        if (currentRecipients != null && !currentRecipients.isEmpty()) {
+            outState.putStringArrayList(STATE_CURRENT_RECIPIENTS, new ArrayList<>(currentRecipients));
+        }
+        String draft = activeComposerBody != null
+                ? activeComposerBody.getText().toString() : pendingComposerDraft;
+        if (draft != null && !draft.isEmpty()) {
+            outState.putString(STATE_COMPOSER_DRAFT, draft);
+        }
+        String addrDraft = composerAddressInput != null
+                ? composerAddressInput.getText().toString() : pendingComposerAddress;
+        if (addrDraft != null && !addrDraft.isEmpty()) {
+            outState.putString(STATE_COMPOSER_ADDRESS, addrDraft);
+        }
+        outState.putInt(STATE_SELECTED_SUB_ID, selectedSubscriptionId);
+        outState.putBoolean(STATE_USE_REMOTE_REPLY, useRemoteReply);
+        outState.putBoolean(STATE_REMOTE_REPLY_OVERRIDDEN, remoteReplyOverridden);
+    }
+
+    private void restoreSavedState(Bundle state) {
+        showingTrash = state.getBoolean(STATE_SHOWING_TRASH, false);
+        currentAddress = state.containsKey(STATE_CURRENT_ADDRESS)
+                ? state.getString(STATE_CURRENT_ADDRESS) : null;
+        currentThreadId = state.getLong(STATE_CURRENT_THREAD_ID, -1L);
+        ArrayList<String> savedRecipients = state.getStringArrayList(STATE_CURRENT_RECIPIENTS);
+        currentRecipients = savedRecipients == null ? List.of() : List.copyOf(savedRecipients);
+        pendingComposerDraft = state.getString(STATE_COMPOSER_DRAFT, null);
+        pendingComposerAddress = state.getString(STATE_COMPOSER_ADDRESS, null);
+        selectedSubscriptionId = state.getInt(
+                STATE_SELECTED_SUB_ID, SubscriptionManager.INVALID_SUBSCRIPTION_ID);
+        useRemoteReply = state.getBoolean(STATE_USE_REMOTE_REPLY, false);
+        remoteReplyOverridden = state.getBoolean(STATE_REMOTE_REPLY_OVERRIDDEN, false);
     }
 
     private void applySystemBarInsets() {
@@ -262,9 +327,10 @@ public final class MainActivity extends Activity {
         super.onNewIntent(intent);
         setIntent(intent);
         handleLaunchIntent(intent);
-        if (screenInitialized && currentAddress != null && !currentAddress.isBlank()
+        if (screenInitialized && currentAddress != null
                 && !ACTION_MANUAL_VERIFICATION.equals(intent.getAction())) {
-            showConversation(currentAddress);
+            if (currentAddress.isEmpty()) showComposer();
+            else showConversation(currentAddress);
             return;
         }
         if (ACTION_MANUAL_VERIFICATION.equals(intent.getAction())) {
@@ -287,13 +353,19 @@ public final class MainActivity extends Activity {
         if (defaultSmsStateChanged) cachedInboxViews.clear();
         if (!screenInitialized) {
             screenInitialized = true;
-            if (currentAddress == null) showInbox(); else showConversation(currentAddress);
+            if (showingTrash) showTrash();
+            else if (currentAddress == null) showInbox();
+            else if (currentAddress.isEmpty()) showComposer();
+            else showConversation(currentAddress);
         } else if (typographyChanged && !showingTrash) {
             cachedInboxViews.clear();
-            if (currentAddress == null) showInbox(); else showConversation(currentAddress);
+            if (currentAddress == null) showInbox();
+            else if (currentAddress.isEmpty()) showComposer();
+            else showConversation(currentAddress);
         } else if (defaultSmsStateChanged && currentAddress == null && !showingTrash) {
             showInbox();
         } else {
+            refreshInboxSyncBadgeAsync();
             refreshInboxFromProvider();
         }
         CloudSyncScheduler.scheduleImmediate(this);
@@ -340,12 +412,21 @@ public final class MainActivity extends Activity {
                     intent.getLongExtra("message_id", -1), intent.getStringExtra("code"));
             return;
         }
-        Uri data = intent.getData();
-        if (data != null && ("sms".equals(data.getScheme()) || "smsto".equals(data.getScheme())
-                || "mms".equals(data.getScheme()) || "mmsto".equals(data.getScheme()))) {
+        SmsUriParser.Parsed parsed = SmsUriParser.fromIntent(intent);
+        if (parsed.address != null) {
             currentThreadId = -1L;
             currentRecipients = List.of();
-            currentAddress = data.getSchemeSpecificPart();
+            currentAddress = parsed.address;
+            remoteReplyOverridden = false;
+            showingTrash = false;
+        } else if (parsed.body != null && Intent.ACTION_SENDTO.equals(intent.getAction())) {
+            currentThreadId = -1L;
+            currentRecipients = List.of();
+            currentAddress = "";
+            showingTrash = false;
+        }
+        if (parsed.body != null) {
+            pendingComposerDraft = parsed.body;
         }
     }
 
@@ -407,7 +488,13 @@ public final class MainActivity extends Activity {
         currentThreadId = -1L;
         currentRecipients = List.of();
         currentRemoteOrigin = null;
+        useRemoteReply = false;
+        remoteReplyOverridden = false;
+        activeRouteBar = null;
         activeComposerBody = null;
+        composerAddressInput = null;
+        pendingComposerDraft = null;
+        pendingComposerAddress = null;
         activeSendButton = null;
         pendingAttachments.clear();
         attachmentSummary = null;
@@ -417,6 +504,7 @@ public final class MainActivity extends Activity {
             root.removeAllViews();
             for (View view : cachedInboxViews) root.addView(view);
             cachedInboxViews.clear();
+            refreshInboxSyncBadgeAsync();
             animateScreenIn(-1);
             return;
         }
@@ -440,22 +528,28 @@ public final class MainActivity extends Activity {
         brandTitle.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         brandRow.addView(brandTitle, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        CloudSyncConfig syncCfg = new CloudSyncConfig(this);
-        if (!syncCfg.server().isBlank() && !syncCfg.deviceId().isBlank()) {
-            LinearLayout syncBadge = row();
-            syncBadge.setPadding(dp(9), dp(3), dp(9), dp(3));
-            syncBadge.setBackground(FluidRibbonDrawables.borderedCard(
-                    palette.verificationSurface, palette.border, dp(999), dp(1)));
-            View liveDot = new View(this);
-            liveDot.setBackground(rounded(palette.ribbonEnd, 4));
-            LinearLayout.LayoutParams dotParams = new LinearLayout.LayoutParams(dp(7), dp(7));
-            dotParams.setMargins(0, 0, dp(5), 0);
-            syncBadge.addView(liveDot, dotParams);
-            TextView syncLabel = text("实时同步", 11, palette.verificationText);
-            syncLabel.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-            syncBadge.addView(syncLabel);
-            brandRow.addView(syncBadge);
-        }
+        LinearLayout syncBadge = row();
+        inboxSyncBadge = syncBadge;
+        syncBadge.setPadding(dp(9), dp(4), dp(9), dp(4));
+        syncBadge.setClickable(true);
+        syncBadge.setFocusable(true);
+        Motion.attachPressScale(syncBadge);
+        syncBadge.setOnClickListener(v -> {
+            Motion.performTick(v);
+            startActivity(new Intent(this, CloudSyncActivity.class));
+        });
+        View liveDot = new View(this);
+        inboxSyncDot = liveDot;
+        LinearLayout.LayoutParams dotParams = new LinearLayout.LayoutParams(dp(7), dp(7));
+        dotParams.setMargins(0, 0, dp(5), 0);
+        syncBadge.addView(liveDot, dotParams);
+        TextView syncLabel = text("实时同步", 11, palette.verificationText);
+        inboxSyncLabel = syncLabel;
+        syncLabel.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        syncBadge.addView(syncLabel);
+        syncBadge.setVisibility(View.GONE);
+        brandRow.addView(syncBadge);
+        refreshInboxSyncBadgeAsync();
         root.addView(brandRow);
 
         LinearLayout header = row();
@@ -524,22 +618,96 @@ public final class MainActivity extends Activity {
             }
             return;
         }
+        Set<String> knownContactsSnapshot = new HashSet<>(contactIdentities.keySet());
         io.execute(() -> {
             List<SmsModels.Conversation> conversations = new SmsRepository(this).conversations();
             saveInboxSnapshot(conversations);
-            Map<String, ContactIdentity> contacts = loadContactIdentities(
-                    conversations.subList(0, Math.min(12, conversations.size())));
+            int initialBatch = Math.min(12, conversations.size());
+            Map<String, ContactIdentity> firstBatch = loadContactIdentities(
+                    conversations.subList(0, initialBatch), knownContactsSnapshot);
             runOnUiThread(() -> {
                 if (generation != inboxGeneration || currentAddress != null) return;
                 boolean conversationsChanged = !sameConversations(inboxConversations, conversations);
-                boolean contactsChanged = !sameContacts(contactIdentities, contacts);
+                boolean contactsChanged = mergeContactIdentities(firstBatch);
                 inboxConversations = conversations;
-                contactIdentities.clear();
-                contactIdentities.putAll(contacts);
                 if (conversationsChanged || contactsChanged) renderConversationFrame(conversations);
                 prefetchRecentMessages(conversations);
             });
+            if (conversations.size() > initialBatch) {
+                Set<String> alreadyKnown = new HashSet<>(knownContactsSnapshot);
+                alreadyKnown.addAll(firstBatch.keySet());
+                int limit = Math.min(MAX_CONTACTS_TO_RESOLVE, conversations.size());
+                Map<String, ContactIdentity> remainingContacts = loadContactIdentities(
+                        conversations.subList(initialBatch, limit), alreadyKnown);
+                if (!remainingContacts.isEmpty()) {
+                    runOnUiThread(() -> {
+                        if (generation != inboxGeneration || currentAddress != null) return;
+                        if (mergeContactIdentities(remainingContacts) && inboxList != null
+                                && inboxList.getAdapter() instanceof BaseAdapter) {
+                            ((BaseAdapter) inboxList.getAdapter()).notifyDataSetChanged();
+                        }
+                    });
+                }
+            }
         });
+    }
+
+    private void refreshInboxSyncBadgeAsync() {
+        LinearLayout badge = inboxSyncBadge;
+        View dot = inboxSyncDot;
+        TextView label = inboxSyncLabel;
+        if (badge == null || dot == null || label == null) return;
+        io.execute(() -> {
+            CloudSyncConfig cfg = new CloudSyncConfig(this);
+            boolean hasConnection = cfg.hasStoredConnection();
+            boolean connected = hasConnection && cfg.isConnected();
+            boolean revoked = cfg.isAuthRevoked();
+            String lastError = cfg.lastError();
+            boolean healthy = connected && !revoked && (lastError == null || lastError.isBlank());
+            runOnUiThread(() -> {
+                if (badge != inboxSyncBadge || isFinishing() || isDestroyed()) return;
+                if (!hasConnection) {
+                    badge.setVisibility(View.GONE);
+                    return;
+                }
+                badge.setVisibility(View.VISIBLE);
+                if (healthy) {
+                    badge.setBackground(FluidRibbonDrawables.rippleWrap(
+                            FluidRibbonDrawables.borderedCard(
+                                    palette.verificationSurface, palette.border, dp(999), dp(1)),
+                            dp(999), palette.ripple));
+                    dot.setBackground(rounded(palette.ribbonEnd, 4));
+                    label.setText("实时同步");
+                    label.setTextColor(palette.verificationText);
+                    badge.setContentDescription("云同步已连接，点按打开设置");
+                } else {
+                    badge.setBackground(FluidRibbonDrawables.rippleWrap(
+                            FluidRibbonDrawables.borderedCard(
+                                    palette.dangerSurface, palette.danger, dp(999), dp(1)),
+                            dp(999), palette.ripple));
+                    dot.setBackground(rounded(palette.danger, 4));
+                    label.setText(revoked ? "授权已失效" : "同步异常");
+                    label.setTextColor(palette.danger);
+                    badge.setContentDescription("云同步存在异常，点按查看详情");
+                }
+            });
+        });
+    }
+
+    private boolean mergeContactIdentities(Map<String, ContactIdentity> additions) {
+        if (additions == null || additions.isEmpty()) return false;
+        boolean changed = false;
+        for (Map.Entry<String, ContactIdentity> entry : additions.entrySet()) {
+            ContactIdentity prev = contactIdentities.put(entry.getKey(), entry.getValue());
+            String prevName = prev == null ? null : prev.name;
+            String nextName = entry.getValue() == null ? null : entry.getValue().name;
+            if (!java.util.Objects.equals(prevName, nextName)
+                    || ((prev == null || prev.photo == null)
+                    != (entry.getValue() == null || entry.getValue().photo == null))) {
+                changed = true;
+            }
+        }
+        return changed;
     }
 
     private List<SmsModels.Conversation> loadInboxSnapshot() {
@@ -638,20 +806,6 @@ public final class MainActivity extends Activity {
         return result.isEmpty() ? List.of(fallback) : result;
     }
 
-    private boolean sameContacts(
-            Map<String, ContactIdentity> first, Map<String, ContactIdentity> second) {
-        if (!first.keySet().equals(second.keySet())) return false;
-        for (String key : first.keySet()) {
-            ContactIdentity left = first.get(key);
-            ContactIdentity right = second.get(key);
-            String leftName = left == null ? null : left.name;
-            String rightName = right == null ? null : right.name;
-            if (!java.util.Objects.equals(leftName, rightName)) return false;
-            if ((left == null || left.photo == null) != (right == null || right.photo == null)) return false;
-        }
-        return true;
-    }
-
     private List<SmsModels.Conversation> filterConversations(String query) {
         String needle = query.trim().toLowerCase(Locale.getDefault());
         if (needle.isEmpty()) return inboxConversations;
@@ -695,7 +849,7 @@ public final class MainActivity extends Activity {
                 return conversationStableId(conversations.get(position));
             }
             @Override public View getView(int position, View convertView, ViewGroup parent) {
-                return createConversationRow(getItem(position));
+                return bindConversationRow(convertView, getItem(position));
             }
         });
         TextView empty = text(inboxConversations != null && inboxConversations.isEmpty()
@@ -788,41 +942,173 @@ public final class MainActivity extends Activity {
         thumb.setTranslationY(Math.round((trackHeight - thumbHeight) * progress));
     }
 
-    private View createConversationRow(SmsModels.Conversation conversation) {
-        LinearLayout item = row();
-        item.setGravity(Gravity.TOP);
+    private static final class ConversationRowHolder {
+        final FrameLayout swipeWrapper;
+        final LinearLayout item;
+        final LinearLayout revealBackdrop;
+        final FrameLayout avatar;
+        final ImageView avatarPhoto;
+        final TextView avatarInitial;
+        final TextView address;
+        final TextView preview;
+        final LinearLayout verificationSlot;
+        final TextView time;
+        final LinearLayout statusRow;
+        final TextView simBadge;
+        final LinearLayout unreadPill;
+        final RollingNumberView unreadCount;
+        SmsModels.Conversation bound;
+
+        ConversationRowHolder(
+                FrameLayout swipeWrapper, LinearLayout item, LinearLayout revealBackdrop,
+                FrameLayout avatar, ImageView avatarPhoto, TextView avatarInitial,
+                TextView address, TextView preview, LinearLayout verificationSlot,
+                TextView time, LinearLayout statusRow, TextView simBadge,
+                LinearLayout unreadPill, RollingNumberView unreadCount) {
+            this.swipeWrapper = swipeWrapper;
+            this.item = item;
+            this.revealBackdrop = revealBackdrop;
+            this.avatar = avatar;
+            this.avatarPhoto = avatarPhoto;
+            this.avatarInitial = avatarInitial;
+            this.address = address;
+            this.preview = preview;
+            this.verificationSlot = verificationSlot;
+            this.time = time;
+            this.statusRow = statusRow;
+            this.simBadge = simBadge;
+            this.unreadPill = unreadPill;
+            this.unreadCount = unreadCount;
+        }
+    }
+
+    private View bindConversationRow(View convertView, SmsModels.Conversation conversation) {
+        ConversationRowHolder holder;
+        if (convertView != null && convertView.getTag() instanceof ConversationRowHolder) {
+            holder = (ConversationRowHolder) convertView.getTag();
+        } else {
+            holder = createConversationRowHolder();
+        }
+        holder.bound = conversation;
+
+        Motion.cancelAll(holder.item);
+        Motion.cancelAll(holder.revealBackdrop);
+        holder.item.setTranslationX(0f);
+        holder.revealBackdrop.setVisibility(View.INVISIBLE);
+        holder.revealBackdrop.setAlpha(0f);
+
         int itemPadding = layoutProfile.inboxVerticalPaddingDp(
                 typography.inboxItemVerticalPaddingDp());
-        item.setMinimumHeight(dp(layoutProfile.avatarSizeDp + 2 + itemPadding * 2));
-        item.setPadding(dp(12), dp(itemPadding), dp(12), dp(itemPadding));
+        holder.item.setMinimumHeight(dp(layoutProfile.avatarSizeDp + 2 + itemPadding * 2));
+        holder.item.setPadding(dp(12), dp(itemPadding), dp(12), dp(itemPadding));
+
+        holder.avatar.setBackground(rounded(avatarColor(conversation.address()),
+                layoutProfile.avatarSizeDp / 2));
+        String primaryRecipient = conversation.recipients().isEmpty()
+                ? conversation.address() : conversation.recipients().get(0);
+        ContactIdentity identity = contactIdentities.get(primaryRecipient);
+        String displayTitle = conversationDisplayTitle(
+                conversation.recipients(), conversation.address());
+        if (identity != null && identity.photo != null) {
+            holder.avatarPhoto.setImageBitmap(identity.photo);
+            holder.avatarPhoto.setVisibility(View.VISIBLE);
+            holder.avatarInitial.setVisibility(View.GONE);
+        } else {
+            holder.avatarPhoto.setImageDrawable(null);
+            holder.avatarPhoto.setVisibility(View.GONE);
+            holder.avatarInitial.setText(initial(displayTitle));
+            holder.avatarInitial.setVisibility(View.VISIBLE);
+        }
+
+        boolean hasUnread = conversation.unread() > 0;
+        holder.address.setText(displayTitle);
+        setInboxTextSize(holder.address, 18);
+        holder.address.setTypeface(Typeface.DEFAULT, hasUnread ? Typeface.BOLD : Typeface.NORMAL);
+
+        String previewText = conversation.origin() == null
+                ? conversation.preview()
+                : (conversation.latestIsOutgoing() ? "通过 " : "来自 ")
+                        + conversation.origin().displayLabel() + " · " + conversation.preview();
+        holder.preview.setText(previewText);
+        setInboxTextSize(holder.preview, 15);
+        holder.preview.setTextColor(hasUnread ? palette.textSecondary : palette.textMuted);
+        holder.preview.setLineSpacing(0, typography.inboxLineSpacingMultiplier());
+        holder.preview.setTypeface(Typeface.DEFAULT, hasUnread ? Typeface.BOLD : Typeface.NORMAL);
+
+        holder.verificationSlot.removeAllViews();
+        VerificationAnnotationStore.Annotation verification =
+                conversation.latestIsOutgoing() ? null : verificationAnnotations.resolve(
+                        conversation.latestMessageId(), conversation.preview());
+        if (verification != null) {
+            holder.verificationSlot.addView(
+                    verificationCard(verification, conversation.latestMessageId()));
+            holder.verificationSlot.setVisibility(View.VISIBLE);
+        } else {
+            holder.verificationSlot.setVisibility(View.GONE);
+        }
+
+        holder.time.setText(inboxTime(conversation.date()));
+        setInboxTextSize(holder.time, 13);
+        holder.time.setTextColor(hasUnread ? palette.textSecondary : palette.textMuted);
+
+        Integer slot = subscriptionSlots.get(conversation.subscriptionId());
+        if (slot != null) {
+            holder.simBadge.setText("SIM " + slot);
+            setInboxTextSize(holder.simBadge, 9);
+            holder.simBadge.setTextColor(slot == 1 ? palette.sim1Text : palette.sim2Text);
+            holder.simBadge.setBackground(rounded(slot == 1
+                    ? palette.sim1Surface : palette.sim2Surface, 6));
+            holder.simBadge.setVisibility(View.VISIBLE);
+        } else {
+            holder.simBadge.setVisibility(View.GONE);
+        }
+
+        long stableId = conversationStableId(conversation);
+        int unread = conversation.unread();
+        Integer previousUnread = lastSeenUnreadCounts.put(stableId, unread);
+        if (unread > 0) {
+            String label = unread > 99 ? "99+" : String.valueOf(unread);
+            if (previousUnread != null && previousUnread > 0 && previousUnread != unread) {
+                String prevLabel = previousUnread > 99 ? "99+" : String.valueOf(previousUnread);
+                holder.unreadCount.setInitialValue(previousUnread, prevLabel);
+                holder.unreadCount.post(() -> holder.unreadCount.setValue(unread, label, true));
+            } else {
+                holder.unreadCount.setInitialValue(unread, label);
+                if (previousUnread != null && previousUnread == 0) {
+                    Motion.popIn(holder.unreadPill, 0.72f, 0f);
+                }
+            }
+            holder.unreadPill.setContentDescription(unread + " 条未读");
+            holder.unreadPill.setVisibility(View.VISIBLE);
+        } else {
+            holder.unreadPill.setVisibility(View.GONE);
+        }
+        holder.statusRow.setVisibility(
+                (slot != null || unread > 0) ? View.VISIBLE : View.GONE);
+        return holder.swipeWrapper;
+    }
+
+    private ConversationRowHolder createConversationRowHolder() {
+        LinearLayout item = row();
+        item.setGravity(Gravity.TOP);
         item.setBackground(FluidRibbonDrawables.rippleWrap(
                 FluidRibbonDrawables.borderedCard(palette.surface, palette.border, dp(18), dp(1)),
                 dp(18), palette.ripple));
 
         FrameLayout avatar = new FrameLayout(this);
-        avatar.setBackground(rounded(avatarColor(conversation.address()),
-                layoutProfile.avatarSizeDp / 2));
-        String primaryRecipient = conversation.recipients().isEmpty()
-                ? conversation.address() : conversation.recipients().get(0);
-        ContactIdentity identity = contactIdentities.get(primaryRecipient);
-        if (identity != null && identity.photo != null) {
-            ImageView photo = new ImageView(this);
-            photo.setImageBitmap(identity.photo);
-            photo.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            photo.setClipToOutline(true);
-            photo.setBackground(rounded(Color.TRANSPARENT, 28));
-            photo.setOutlineProvider(ViewOutlineProvider.BACKGROUND);
-            avatar.addView(photo, new FrameLayout.LayoutParams(
-                    dp(layoutProfile.avatarSizeDp), dp(layoutProfile.avatarSizeDp), Gravity.CENTER));
-        } else {
-            TextView mark = text(initial(conversationDisplayTitle(
-                            conversation.recipients(), conversation.address())),
-                    layoutProfile.avatarTextSp, Color.WHITE);
-            mark.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-            mark.setGravity(Gravity.CENTER);
-            avatar.addView(mark, new FrameLayout.LayoutParams(
-                    dp(layoutProfile.avatarSizeDp), dp(layoutProfile.avatarSizeDp), Gravity.CENTER));
-        }
+        ImageView photo = new ImageView(this);
+        photo.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        photo.setClipToOutline(true);
+        photo.setBackground(rounded(Color.TRANSPARENT, 28));
+        photo.setOutlineProvider(ViewOutlineProvider.BACKGROUND);
+        photo.setVisibility(View.GONE);
+        avatar.addView(photo, new FrameLayout.LayoutParams(
+                dp(layoutProfile.avatarSizeDp), dp(layoutProfile.avatarSizeDp), Gravity.CENTER));
+        TextView mark = text("", layoutProfile.avatarTextSp, Color.WHITE);
+        mark.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        mark.setGravity(Gravity.CENTER);
+        avatar.addView(mark, new FrameLayout.LayoutParams(
+                dp(layoutProfile.avatarSizeDp), dp(layoutProfile.avatarSizeDp), Gravity.CENTER));
         LinearLayout.LayoutParams avatarParams = new LinearLayout.LayoutParams(
                 dp(layoutProfile.avatarSizeDp), dp(layoutProfile.avatarSizeDp));
         avatarParams.setMargins(0, dp(1), 0, 0);
@@ -832,94 +1118,61 @@ public final class MainActivity extends Activity {
         copy.setOrientation(LinearLayout.VERTICAL);
         copy.setPadding(dp(layoutProfile.copyStartPaddingDp), 0,
                 dp(layoutProfile.copyEndPaddingDp), 0);
-        TextView address = inboxText(conversationDisplayTitle(
-                conversation.recipients(), conversation.address()), 18, palette.textPrimary);
+        TextView address = inboxText("", 18, palette.textPrimary);
         address.setSingleLine(true);
         address.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        address.setTypeface(Typeface.DEFAULT, conversation.unread() > 0 ? Typeface.BOLD : Typeface.NORMAL);
-        String previewText = conversation.origin() == null
-                ? conversation.preview()
-                : (conversation.latestIsOutgoing() ? "通过 " : "来自 ")
-                        + conversation.origin().displayLabel() + " · " + conversation.preview();
-        TextView preview = inboxText(previewText, 15, conversation.unread() > 0
-                ? palette.textSecondary : palette.textMuted);
+        TextView preview = inboxText("", 15, palette.textMuted);
         preview.setMaxLines(2);
         preview.setEllipsize(android.text.TextUtils.TruncateAt.END);
         preview.setIncludeFontPadding(false);
-        preview.setLineSpacing(0, typography.inboxLineSpacingMultiplier());
-        preview.setTypeface(Typeface.DEFAULT, conversation.unread() > 0 ? Typeface.BOLD : Typeface.NORMAL);
+        LinearLayout verificationSlot = new LinearLayout(this);
+        verificationSlot.setOrientation(LinearLayout.VERTICAL);
+        verificationSlot.setVisibility(View.GONE);
         copy.addView(address);
         copy.addView(preview);
-        VerificationAnnotationStore.Annotation verification =
-                conversation.latestIsOutgoing() ? null : verificationAnnotations.resolve(
-                        conversation.latestMessageId(), conversation.preview());
-        if (verification != null) {
-            copy.addView(verificationCard(verification, conversation.latestMessageId()));
-        }
+        copy.addView(verificationSlot);
         item.addView(copy, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
 
         LinearLayout meta = new LinearLayout(this);
         meta.setOrientation(LinearLayout.VERTICAL);
         meta.setGravity(Gravity.END | Gravity.TOP);
-        TextView time = inboxText(inboxTime(conversation.date()), 13, conversation.unread() > 0
-                ? palette.textSecondary : palette.textMuted);
+        TextView time = inboxText("", 13, palette.textMuted);
         time.setFontFeatureSettings("tnum");
         time.setGravity(Gravity.END);
         meta.addView(time);
+
         LinearLayout status = row();
         status.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
-        Integer slot = subscriptionSlots.get(conversation.subscriptionId());
-        if (slot != null) {
-            TextView sim = inboxText("SIM " + slot, 9, slot == 1
-                    ? palette.sim1Text : palette.sim2Text);
-            sim.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-            sim.setGravity(Gravity.CENTER);
-            sim.setPadding(dp(layoutProfile.simHorizontalPaddingDp), dp(2),
-                    dp(layoutProfile.simHorizontalPaddingDp), dp(2));
-            sim.setBackground(rounded(slot == 1
-                    ? palette.sim1Surface : palette.sim2Surface, 6));
-            status.addView(sim, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, dp(18)));
-        }
-        long stableId = conversationStableId(conversation);
-        int unread = conversation.unread();
-        Integer previousUnread = lastSeenUnreadCounts.put(stableId, unread);
-        if (unread > 0) {
-            LinearLayout badgePill = row();
-            badgePill.setGravity(Gravity.CENTER);
-            badgePill.setMinimumWidth(dp(18));
-            badgePill.setPadding(dp(5), 0, dp(5), 0);
-            badgePill.setBackground(rounded(palette.unreadDot, 9));
+        TextView sim = inboxText("", 9, palette.sim1Text);
+        sim.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        sim.setGravity(Gravity.CENTER);
+        sim.setPadding(dp(layoutProfile.simHorizontalPaddingDp), dp(2),
+                dp(layoutProfile.simHorizontalPaddingDp), dp(2));
+        sim.setVisibility(View.GONE);
+        status.addView(sim, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, dp(18)));
 
-            RollingNumberView badgeCount = new RollingNumberView(this);
-            badgeCount.setTextSizeSp(10.5f);
-            badgeCount.setTextColor(Color.WHITE);
-            badgeCount.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-            String label = unread > 99 ? "99+" : String.valueOf(unread);
-            if (previousUnread != null && previousUnread > 0 && previousUnread != unread) {
-                String prevLabel = previousUnread > 99 ? "99+" : String.valueOf(previousUnread);
-                badgeCount.setInitialValue(previousUnread, prevLabel);
-                badgeCount.post(() -> badgeCount.setValue(unread, label, true));
-            } else {
-                badgeCount.setInitialValue(unread, label);
-                if (previousUnread != null && previousUnread == 0) {
-                    Motion.popIn(badgePill, 0.72f, 0f);
-                }
-            }
-            badgePill.addView(badgeCount, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            badgePill.setContentDescription(unread + " 条未读");
-            LinearLayout.LayoutParams badgeParams = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, dp(18));
-            badgeParams.setMargins(dp(4), 0, 0, 0);
-            status.addView(badgePill, badgeParams);
-        }
-        if (status.getChildCount() > 0) {
-            LinearLayout.LayoutParams statusParams = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            statusParams.setMargins(0, dp(7), 0, 0);
-            meta.addView(status, statusParams);
-        }
+        LinearLayout badgePill = row();
+        badgePill.setGravity(Gravity.CENTER);
+        badgePill.setMinimumWidth(dp(18));
+        badgePill.setPadding(dp(5), 0, dp(5), 0);
+        badgePill.setBackground(rounded(palette.unreadDot, 9));
+        RollingNumberView badgeCount = new RollingNumberView(this);
+        badgeCount.setTextSizeSp(10.5f);
+        badgeCount.setTextColor(Color.WHITE);
+        badgeCount.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        badgePill.addView(badgeCount, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        badgePill.setVisibility(View.GONE);
+        LinearLayout.LayoutParams badgeParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, dp(18));
+        badgeParams.setMargins(dp(4), 0, 0, 0);
+        status.addView(badgePill, badgeParams);
+
+        LinearLayout.LayoutParams statusParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        statusParams.setMargins(0, dp(7), 0, 0);
+        meta.addView(status, statusParams);
         item.addView(meta, new LinearLayout.LayoutParams(
                 dp(layoutProfile.metaWidthDp), ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -951,19 +1204,29 @@ public final class MainActivity extends Activity {
         swipeWrapper.addView(revealBackdrop, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
+        ConversationRowHolder holder = new ConversationRowHolder(
+                swipeWrapper, item, revealBackdrop, avatar, photo, mark,
+                address, preview, verificationSlot, time, status, sim, badgePill, badgeCount);
+        swipeWrapper.setTag(holder);
+
         item.setClickable(true);
         item.setLongClickable(true);
-        item.setOnClickListener(v -> showConversation(conversation));
+        item.setOnClickListener(v -> {
+            if (holder.bound != null) showConversation(holder.bound);
+        });
         item.setOnLongClickListener(v -> {
-            confirmTrashConversation(conversation, null);
+            if (holder.bound != null) confirmTrashConversation(holder.bound, null);
             return true;
         });
         SwipeToDeleteTouchHelper.attach(item, revealBackdrop, revealContent,
-                resetRow -> confirmTrashConversation(conversation, resetRow));
+                resetRow -> {
+                    if (holder.bound != null) confirmTrashConversation(holder.bound, resetRow);
+                    else if (resetRow != null) resetRow.run();
+                });
 
         swipeWrapper.addView(item, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        return swipeWrapper;
+        return holder;
     }
 
     private View verificationCard(
@@ -1088,6 +1351,11 @@ public final class MainActivity extends Activity {
         address.setBackgroundColor(Color.TRANSPARENT);
         address.setInputType(android.text.InputType.TYPE_CLASS_PHONE);
         address.setMinHeight(dp(52));
+        if (pendingComposerAddress != null && !pendingComposerAddress.isEmpty()) {
+            address.setText(pendingComposerAddress);
+            address.setSelection(pendingComposerAddress.length());
+            pendingComposerAddress = null;
+        }
         address.setOnFocusChangeListener((v, hasFocus) -> animateFocusStroke(address, recipientBg, hasFocus));
         recipient.addView(address, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
@@ -1115,9 +1383,11 @@ public final class MainActivity extends Activity {
     private void showInboxMenu(View anchor) {
         PopupMenu menu = new PopupMenu(this, anchor);
         menu.getMenu().add("胶囊短信").setEnabled(false);
+        menu.getMenu().add("云备份与同步");
         menu.getMenu().add("回收站");
         menu.getMenu().add("应用图标");
         menu.getMenu().add("显示与文字");
+        menu.getMenu().add("高级设置");
         menu.getMenu().add("收件箱自动更新").setEnabled(false);
         boolean isDefaultSms = isDefaultSmsApp();
         android.view.MenuItem defaultSmsItem = menu.getMenu().add(
@@ -1126,6 +1396,10 @@ public final class MainActivity extends Activity {
         menu.setOnMenuItemClickListener(item -> {
             if (item == defaultSmsItem) {
                 ensureSmsRole();
+                return true;
+            }
+            if ("云备份与同步".contentEquals(item.getTitle())) {
+                startActivity(new Intent(this, CloudSyncActivity.class));
                 return true;
             }
             if ("回收站".contentEquals(item.getTitle())) {
@@ -1138,6 +1412,10 @@ public final class MainActivity extends Activity {
             }
             if ("显示与文字".contentEquals(item.getTitle())) {
                 startActivity(new Intent(this, TypographySettingsActivity.class));
+                return true;
+            }
+            if ("高级设置".contentEquals(item.getTitle())) {
+                startActivity(new Intent(this, AdvancedSettingsActivity.class));
                 return true;
             }
             return false;
@@ -1422,16 +1700,24 @@ public final class MainActivity extends Activity {
         loadingOlderMessages = false;
         refreshAfterOlderMessages = false;
         olderMessagesIndicator = null;
-        if (currentThreadId <= 0) {
-            currentThreadId = new SmsRepository(this).findThreadId(address);
-        }
         if (currentRecipients.isEmpty()) currentRecipients = List.of(address);
-        selectConversationSubscription(currentThreadId, address);
-        currentRemoteOrigin = checkSelfPermission(Manifest.permission.READ_SMS)
-                == PackageManager.PERMISSION_GRANTED
-                ? new SmsRepository(this).latestCloudOrigin(address) : null;
+        // Seed metadata from already-loaded in-memory inbox conversations to avoid main-thread DB I/O.
+        SmsModels.Conversation known = findCachedConversation(currentThreadId, address);
+        if (currentThreadId <= 0 && known != null && known.threadId() > 0) {
+            currentThreadId = known.threadId();
+        }
+        if (known != null && known.subscriptionId() != SubscriptionManager.INVALID_SUBSCRIPTION_ID) {
+            selectedSubscriptionId = known.subscriptionId();
+        }
+        currentRemoteOrigin = known != null && known.origin() != null
+                && known.origin().deviceId != null && known.origin().subscriptionId >= 0
+                ? known.origin() : null;
+        if (!remoteReplyOverridden) {
+            useRemoteReply = currentRemoteOrigin != null;
+        }
         currentAddress = address;
         activeComposerBody = null;
+        composerAddressInput = null;
         activeSendButton = null;
         root.removeAllViews();
         addConversationHeader(conversationDisplayTitle(currentRecipients, address));
@@ -1482,28 +1768,64 @@ public final class MainActivity extends Activity {
         addComposer(null);
         animateScreenIn(1);
 
-        long threadId = currentThreadId;
-        String conversationCacheKey = cacheKey(threadId, address);
-        List<SmsModels.Message> cachedMessages = messageCache.get(conversationCacheKey);
+        long initialThreadId = currentThreadId;
+        String initialCacheKey = cacheKey(initialThreadId, address);
+        List<SmsModels.Message> cachedMessages = messageCache.get(initialCacheKey);
         if (cachedMessages != null) renderMessages(messages, scroll, cachedMessages);
+        boolean canReadSms = checkSelfPermission(Manifest.permission.READ_SMS)
+                == PackageManager.PERMISSION_GRANTED;
         io.execute(() -> {
+            if (!canReadSms) return;
             SmsRepository repository = new SmsRepository(this);
-            repository.markRead(threadId, address);
+            long resolvedThreadId = initialThreadId > 0
+                    ? initialThreadId : repository.findThreadId(address);
+            int latestSub = repository.latestSubscriptionId(resolvedThreadId, address);
+            CloudMessageOriginStore.Origin resolvedOrigin = repository.latestCloudOrigin(address);
+            repository.markRead(resolvedThreadId, address);
             SmsDeliverReceiver.cancelIncoming(this, address);
-            if (cachedMessages != null) return;
-            List<SmsModels.Message> values = repository.recentMessages(threadId, address, MESSAGE_PAGE_SIZE);
+            String resolvedKey = cacheKey(resolvedThreadId, address);
+            List<SmsModels.Message> values = cachedMessages != null && resolvedKey.equals(initialCacheKey)
+                    ? null : repository.recentMessages(resolvedThreadId, address, MESSAGE_PAGE_SIZE);
             runOnUiThread(() -> {
                 if (messages != conversationMessages || !address.equals(currentAddress)
-                        || !loadedMessages.isEmpty()) return;
-                messageCache.put(conversationCacheKey, values);
-                renderMessages(messages, scroll, values);
+                        || isFinishing() || isDestroyed()) return;
+                if (resolvedThreadId > 0 && currentThreadId <= 0) {
+                    currentThreadId = resolvedThreadId;
+                }
+                if (latestSub != SubscriptionManager.INVALID_SUBSCRIPTION_ID) {
+                    selectedSubscriptionId = latestSub;
+                }
+                if (!sameOrigin(currentRemoteOrigin, resolvedOrigin)) {
+                    currentRemoteOrigin = resolvedOrigin;
+                    if (!remoteReplyOverridden) {
+                        useRemoteReply = resolvedOrigin != null;
+                    }
+                    if (resolvedOrigin == null) {
+                        useRemoteReply = false;
+                    }
+                }
+                rebuildComposerRouteBar();
+                if (values != null && (loadedMessages.isEmpty() || !resolvedKey.equals(initialCacheKey))) {
+                    messageCache.put(resolvedKey, values);
+                    renderMessages(messages, scroll, values);
+                }
             });
         });
+    }
+
+    private SmsModels.Conversation findCachedConversation(long threadId, String address) {
+        if (inboxConversations == null) return null;
+        for (SmsModels.Conversation conversation : inboxConversations) {
+            if (threadId > 0 && conversation.threadId() == threadId) return conversation;
+            if (address != null && address.equals(conversation.address())) return conversation;
+        }
+        return null;
     }
 
     private void showConversation(SmsModels.Conversation conversation) {
         currentThreadId = conversation.threadId();
         currentRecipients = conversation.recipients();
+        remoteReplyOverridden = false;
         showConversation(conversation.address());
     }
 
@@ -1528,25 +1850,6 @@ public final class MainActivity extends Activity {
         thumb.setTranslationY(Math.round((trackHeight - thumbHeight) * progress));
         thumb.bringToFront();
         return true;
-    }
-
-    private void selectConversationSubscription(long threadId, String address) {
-        if (inboxConversations != null) {
-            for (SmsModels.Conversation conversation : inboxConversations) {
-                if (conversation.address().equals(address)
-                        && conversation.subscriptionId()
-                                != SubscriptionManager.INVALID_SUBSCRIPTION_ID) {
-                    selectedSubscriptionId = conversation.subscriptionId();
-                    return;
-                }
-            }
-        }
-        if (checkSelfPermission(Manifest.permission.READ_SMS) == PackageManager.PERMISSION_GRANTED) {
-            int latest = new SmsRepository(this).latestSubscriptionId(threadId, address);
-            if (latest != SubscriptionManager.INVALID_SUBSCRIPTION_ID) {
-                selectedSubscriptionId = latest;
-            }
-        }
     }
 
     private String cacheKey(long threadId, String address) {
@@ -1642,43 +1945,16 @@ public final class MainActivity extends Activity {
 
     @SuppressLint("ClickableViewAccessibility")
     private void addComposer(EditText addressInput) {
-        boolean remoteReply = addressInput == null && currentRemoteOrigin != null;
-        CloudMessageOriginStore.Origin remoteRoute = currentRemoteOrigin;
-        if (!remoteReply) refreshSimChoices();
+        refreshSimChoices();
+        activeRouteBarAllowsRemote = (addressInput == null);
+        if (!activeRouteBarAllowsRemote || currentRemoteOrigin == null) {
+            useRemoteReply = false;
+        }
         LinearLayout simSelector = row();
+        activeRouteBar = simSelector;
         simSelector.setGravity(Gravity.CENTER_VERTICAL);
         simSelector.setPadding(0, 0, 0, dp(8));
-        TextView simLabel = text("发送号码", 13, palette.textSecondary);
-        simLabel.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        simSelector.addView(simLabel, new LinearLayout.LayoutParams(dp(72), dp(44)));
-        if (remoteReply) {
-            TextView route = text("通过 " + remoteRoute.displayLabel(), 14, Color.WHITE);
-            route.setGravity(Gravity.CENTER);
-            route.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-            route.setBackground(rounded(palette.violet, 16));
-            route.setContentDescription("远端发送线路，" + remoteRoute.displayLabel());
-            LinearLayout.LayoutParams routeParams = new LinearLayout.LayoutParams(0, dp(50), 1);
-            routeParams.setMargins(0, 0, dp(8), 0);
-            simSelector.addView(route, routeParams);
-        }
-        for (SimChoice choice : remoteReply ? List.<SimChoice>of() : simChoices) {
-            TextView card = simChoiceView(choice);
-            LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
-                    0, dp(50), 1);
-            cardParams.setMargins(0, 0, dp(8), 0);
-            simSelector.addView(card, cardParams);
-            card.setOnClickListener(v -> {
-                Motion.performTick(v);
-                selectedSubscriptionId = choice.subscriptionId;
-                for (int i = 1; i < simSelector.getChildCount(); i++) {
-                    View child = simSelector.getChildAt(i);
-                    if (child instanceof TextView) styleSimChoice(
-                            (TextView) child, (SimChoice) child.getTag());
-                }
-                pulse(card);
-            });
-        }
-        if (remoteReply || !simChoices.isEmpty()) root.addView(simSelector);
+        root.addView(simSelector);
 
         TextView attachments = text("", 13, palette.textSecondary);
         attachmentSummary = attachments;
@@ -1709,7 +1985,6 @@ public final class MainActivity extends Activity {
             Motion.performTick(v);
             openAttachmentPicker();
         });
-        attach.setVisibility(remoteReply ? View.GONE : View.VISIBLE);
         LinearLayout.LayoutParams attachParams = new LinearLayout.LayoutParams(dp(44), dp(48));
         attachParams.setMargins(0, 0, dp(8), 0);
         composer.addView(attach, attachParams);
@@ -1726,6 +2001,11 @@ public final class MainActivity extends Activity {
         final GradientDrawable bodyBg = FluidRibbonDrawables.borderedCard(
                 palette.surface, palette.border, dp(24), dp(1));
         body.setBackground(bodyBg);
+        if (pendingComposerDraft != null && !pendingComposerDraft.isEmpty()) {
+            body.setText(pendingComposerDraft);
+            body.setSelection(pendingComposerDraft.length());
+            pendingComposerDraft = null;
+        }
         body.setOnTouchListener((view, event) -> {
             if (event.getActionMasked() == android.view.MotionEvent.ACTION_DOWN
                     && !body.hasFocus()) body.requestFocus();
@@ -1767,7 +2047,9 @@ public final class MainActivity extends Activity {
             String message = body.getText().toString().trim();
             List<String> recipients = addressInput == null
                     ? currentRecipients : splitRecipients(address);
-            boolean useMms = !pendingAttachments.isEmpty() || recipients.size() > 1;
+            boolean sendRemotely = addressInput == null && useRemoteReply && currentRemoteOrigin != null;
+            CloudMessageOriginStore.Origin remoteRoute = currentRemoteOrigin;
+            boolean useMms = !sendRemotely && (!pendingAttachments.isEmpty() || recipients.size() > 1);
             if (recipients.isEmpty() || (message.isBlank() && pendingAttachments.isEmpty())) {
                 Motion.performTick(v);
                 Toast.makeText(this, "请填写收件人和消息内容", Toast.LENGTH_SHORT).show();
@@ -1776,7 +2058,7 @@ public final class MainActivity extends Activity {
             Motion.performConfirm(v);
             pulse(send);
             send.setEnabled(false);
-            if (remoteReply) {
+            if (sendRemotely) {
                 CloudSyncEngine.sendRemoteAsync(this, remoteRoute, address, message,
                         (success, error) -> runOnUiThread(() -> {
                             send.setEnabled(true);
@@ -1828,8 +2110,79 @@ public final class MainActivity extends Activity {
             }));
         });
         composer.addView(send, new LinearLayout.LayoutParams(dp(48), dp(48)));
+        rebuildComposerRouteBar();
         updateSendReady();
         root.addView(composer);
+    }
+
+    private void rebuildComposerRouteBar() {
+        LinearLayout simSelector = activeRouteBar;
+        if (simSelector == null) return;
+        simSelector.removeAllViews();
+        boolean hasRemote = activeRouteBarAllowsRemote && currentRemoteOrigin != null;
+        if (!hasRemote) useRemoteReply = false;
+        if (!hasRemote && simChoices.isEmpty()) {
+            simSelector.setVisibility(View.GONE);
+            if (attachmentButton != null) attachmentButton.setVisibility(View.VISIBLE);
+            return;
+        }
+        simSelector.setVisibility(View.VISIBLE);
+        TextView simLabel = text("发送线路", 13, palette.textSecondary);
+        simLabel.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        simSelector.addView(simLabel, new LinearLayout.LayoutParams(dp(64), dp(44)));
+
+        if (hasRemote) {
+            CloudMessageOriginStore.Origin remoteRoute = currentRemoteOrigin;
+            TextView route = text("远端\n" + remoteRoute.displayLabel(), 11, palette.textSecondary);
+            route.setGravity(Gravity.CENTER);
+            route.setMaxLines(2);
+            route.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            route.setPadding(dp(6), dp(2), dp(6), dp(2));
+            Motion.attachPressScale(route);
+            styleRemoteRouteChoice(route, remoteRoute, useRemoteReply);
+            route.setOnClickListener(v -> {
+                Motion.performTick(v);
+                useRemoteReply = true;
+                remoteReplyOverridden = true;
+                pendingAttachments.clear();
+                updateAttachmentSummary();
+                rebuildComposerRouteBar();
+                pulse(route);
+            });
+            LinearLayout.LayoutParams routeParams = new LinearLayout.LayoutParams(0, dp(50), 1);
+            routeParams.setMargins(0, 0, dp(6), 0);
+            simSelector.addView(route, routeParams);
+        }
+
+        for (SimChoice choice : simChoices) {
+            TextView card = simChoiceView(choice);
+            LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
+                    0, dp(50), 1);
+            cardParams.setMargins(0, 0, dp(6), 0);
+            simSelector.addView(card, cardParams);
+            card.setOnClickListener(v -> {
+                Motion.performTick(v);
+                useRemoteReply = false;
+                remoteReplyOverridden = true;
+                selectedSubscriptionId = choice.subscriptionId;
+                rebuildComposerRouteBar();
+                pulse(card);
+            });
+        }
+        if (attachmentButton != null) {
+            attachmentButton.setVisibility(useRemoteReply ? View.GONE : View.VISIBLE);
+        }
+    }
+
+    private void styleRemoteRouteChoice(
+            TextView view, CloudMessageOriginStore.Origin remoteRoute, boolean selected) {
+        view.setTypeface(Typeface.DEFAULT, selected ? Typeface.BOLD : Typeface.NORMAL);
+        view.setTextColor(selected ? Color.WHITE : palette.textSecondary);
+        GradientDrawable fill = rounded(selected ? palette.violet : palette.surfaceMuted, 16);
+        view.setBackground(FluidRibbonDrawables.rippleWrap(
+                fill, dp(16), selected ? palette.rippleOnAccent : palette.ripple));
+        view.setContentDescription("远端发送线路，" + remoteRoute.displayLabel()
+                + (selected ? "，已选择" : "，点按切换"));
     }
 
     private void scrollConversationToBottom() {
@@ -2038,11 +2391,18 @@ public final class MainActivity extends Activity {
         boolean hasClickableSpan = false;
         if (verification != null) {
             String code = verification.code();
-            int start = body.indexOf(code);
-            if (start >= 0) {
+            int start;
+            int end;
+            if (verification.hasRange() && verification.end() <= body.length()) {
+                start = verification.start();
+                end = verification.end();
+            } else {
+                start = body.indexOf(code);
+                end = start >= 0 ? start + code.length() : -1;
+            }
+            if (start >= 0 && end > start && end <= body.length()) {
                 VerificationCodeSpan codeSpan = new VerificationCodeSpan();
-                styled.setSpan(codeSpan, start, start + code.length(),
-                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                styled.setSpan(codeSpan, start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                 styled.setSpan(new ClickableSpan() {
                     @Override public void onClick(View widget) {
                         if (messageSelectionMode) {
@@ -2055,7 +2415,7 @@ public final class MainActivity extends Activity {
                     @Override public void updateDrawState(TextPaint paint) {
                         paint.setUnderlineText(false);
                     }
-                }, start, start + code.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                }, start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                 hasClickableSpan = true;
             }
         }
@@ -2373,12 +2733,11 @@ public final class MainActivity extends Activity {
         showingTrash = true;
         currentAddress = null;
         activeComposerBody = null;
+        composerAddressInput = null;
+        activeRouteBar = null;
         activeSendButton = null;
         inboxFrame = null;
         root.removeAllViews();
-        TrashStore store = new TrashStore(this);
-        store.purgeExpired();
-        List<TrashStore.Entry> entries = store.all();
 
         LinearLayout header = row();
         header.setPadding(0, dp(6), 0, dp(8));
@@ -2417,17 +2776,12 @@ public final class MainActivity extends Activity {
         header.addView(settings, new LinearLayout.LayoutParams(dp(44), dp(44)));
         root.addView(header);
 
-        int retention = store.retentionDays();
-        TextView summary = text(retention == 0 ? "短信将一直保留，直到手动永久删除"
-                : "已删除短信保留 " + retention + " 天，过期后自动清理",
-                13, palette.textMuted);
+        TextView summary = text("正在读取回收站…", 13, palette.textMuted);
         summary.setPadding(dp(4), 0, 0, dp(10));
         root.addView(summary);
 
-        ListView list = new ListView(this);
-        list.setDivider(null);
-        list.setSelector(android.R.color.transparent);
-        list.setAdapter(new BaseAdapter() {
+        List<TrashStore.Entry> entries = new ArrayList<>();
+        BaseAdapter adapter = new BaseAdapter() {
             @Override public boolean hasStableIds() { return true; }
             @Override public int getCount() { return entries.size(); }
             @Override public TrashStore.Entry getItem(int position) { return entries.get(position); }
@@ -2435,11 +2789,14 @@ public final class MainActivity extends Activity {
                 return entries.get(position).trashId().hashCode();
             }
             @Override public View getView(int position, View convertView, ViewGroup parent) {
-                return trashRow(getItem(position));
+                return bindTrashRow(convertView, getItem(position));
             }
-        });
-        TextView empty = text("回收站是空的\n删除的短信会暂存在这里", 17,
-                palette.textMuted);
+        };
+        ListView list = new ListView(this);
+        list.setDivider(null);
+        list.setSelector(android.R.color.transparent);
+        list.setAdapter(adapter);
+        TextView empty = text("正在加载…", 17, palette.textMuted);
         empty.setGravity(Gravity.CENTER);
         FrameLayout content = new FrameLayout(this);
         content.addView(empty, new FrameLayout.LayoutParams(
@@ -2449,41 +2806,85 @@ public final class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         root.addView(content, matchMatch());
         animateScreenIn(1);
+
+        io.execute(() -> {
+            TrashStore store = new TrashStore(this);
+            store.purgeExpired();
+            int retention = store.retentionDays();
+            List<TrashStore.Entry> loaded = store.all();
+            runOnUiThread(() -> {
+                if (!showingTrash || isFinishing() || isDestroyed()) return;
+                summary.setText(retention == 0 ? "短信将一直保留，直到手动永久删除"
+                        : "已删除短信保留 " + retention + " 天，过期后自动清理");
+                empty.setText("回收站是空的\n删除的短信会暂存在这里");
+                entries.clear();
+                entries.addAll(loaded);
+                adapter.notifyDataSetChanged();
+            });
+        });
     }
 
-    private View trashRow(TrashStore.Entry entry) {
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.VERTICAL);
-        row.setPadding(dp(16), dp(13), dp(16), dp(13));
-        row.setBackground(FluidRibbonDrawables.rippleWrap(
-                FluidRibbonDrawables.borderedCard(palette.surface, palette.border, dp(18), dp(1)),
-                dp(18), palette.ripple));
-        Motion.attachPressScale(row);
-        TextView address = text((entry.isOutgoing() ? "发送给 " : "来自 ")
-                + displayName(entry.address()), 16, palette.textPrimary);
-        address.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        address.setSingleLine(true);
-        address.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        TextView body = text(entry.body(), 15, palette.textSecondary);
-        body.setMaxLines(3);
-        body.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        body.setPadding(0, dp(5), 0, dp(7));
+    private static final class TrashRowHolder {
+        final LinearLayout wrapper;
+        final TextView address;
+        final TextView body;
+        final TextView meta;
+        TrashStore.Entry bound;
+
+        TrashRowHolder(LinearLayout wrapper, TextView address, TextView body, TextView meta) {
+            this.wrapper = wrapper;
+            this.address = address;
+            this.body = body;
+            this.meta = meta;
+        }
+    }
+
+    private View bindTrashRow(View convertView, TrashStore.Entry entry) {
+        TrashRowHolder holder;
+        if (convertView != null && convertView.getTag() instanceof TrashRowHolder) {
+            holder = (TrashRowHolder) convertView.getTag();
+        } else {
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.VERTICAL);
+            row.setPadding(dp(16), dp(13), dp(16), dp(13));
+            row.setBackground(FluidRibbonDrawables.rippleWrap(
+                    FluidRibbonDrawables.borderedCard(palette.surface, palette.border, dp(18), dp(1)),
+                    dp(18), palette.ripple));
+            Motion.attachPressScale(row);
+            TextView address = text("", 16, palette.textPrimary);
+            address.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+            address.setSingleLine(true);
+            address.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            TextView body = text("", 15, palette.textSecondary);
+            body.setMaxLines(3);
+            body.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            body.setPadding(0, dp(5), 0, dp(7));
+            TextView meta = text("", 12, palette.textMuted);
+            meta.setFontFeatureSettings("tnum");
+            row.addView(address);
+            row.addView(body);
+            row.addView(meta);
+            row.setContentDescription("回收站短信，点击可恢复或永久删除");
+            LinearLayout wrapper = new LinearLayout(this);
+            wrapper.setPadding(0, dp(5), 0, dp(5));
+            wrapper.addView(row, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            holder = new TrashRowHolder(wrapper, address, body, meta);
+            wrapper.setTag(holder);
+            row.setOnClickListener(v -> {
+                if (holder.bound != null) showTrashEntryOptions(holder.bound);
+            });
+        }
+        holder.bound = entry;
+        holder.address.setText((entry.isOutgoing() ? "发送给 " : "来自 ")
+                + displayName(entry.address()));
+        holder.body.setText(entry.body());
         String metaText = DateFormat.format("M月d日 HH:mm", entry.date()).toString()
                 + "  ·  点击管理";
         Integer slot = subscriptionSlots.get(entry.subscriptionId());
         if (slot != null) metaText += "  ·  SIM " + slot;
-        TextView meta = text(metaText, 12, palette.textMuted);
-        meta.setFontFeatureSettings("tnum");
-        row.addView(address);
-        row.addView(body);
-        row.addView(meta);
-        row.setContentDescription("回收站短信，点击可恢复或永久删除");
-        row.setOnClickListener(v -> showTrashEntryOptions(entry));
-        LinearLayout wrapper = new LinearLayout(this);
-        wrapper.setPadding(0, dp(5), 0, dp(5));
-        wrapper.addView(row, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        return wrapper;
+        holder.meta.setText(metaText);
+        return holder.wrapper;
     }
 
     private void showTrashEntryOptions(TrashStore.Entry entry) {
@@ -2500,7 +2901,12 @@ public final class MainActivity extends Activity {
     private void restoreTrashEntry(TrashStore.Entry entry) {
         io.execute(() -> {
             boolean restored = new TrashStore(this).restore(entry.trashId());
-            messageCache.remove(entry.address());
+            if (restored) {
+                long threadId = new SmsRepository(this).findThreadId(entry.address());
+                messageCache.remove(cacheKey(threadId, entry.address()));
+                messageCache.remove(cacheKey(-1L, entry.address()));
+                SmsRepository.notifySmsChanged(this);
+            }
             inboxConversations = null;
             cachedInboxViews.clear();
             runOnUiThread(() -> {
@@ -2516,10 +2922,12 @@ public final class MainActivity extends Activity {
                 .setTitle("永久删除这条短信？")
                 .setMessage("永久删除后无法恢复。")
                 .setNegativeButton("取消", null)
-                .setPositiveButton("永久删除", (dialog, which) -> {
+                .setPositiveButton("永久删除", (dialog, which) -> io.execute(() -> {
                     new TrashStore(this).remove(entry.trashId());
-                    showTrash();
-                })
+                    runOnUiThread(() -> {
+                        if (showingTrash && !isFinishing() && !isDestroyed()) showTrash();
+                    });
+                }))
                 .show();
     }
 
@@ -2538,9 +2946,14 @@ public final class MainActivity extends Activity {
         dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
                 .setOnClickListener(v -> {
                     int position = dialog.getListView().getCheckedItemPosition();
-                    new TrashStore(this).setRetentionDays(days[position]);
+                    int chosenDays = days[position];
                     dialog.dismiss();
-                    showTrash();
+                    io.execute(() -> {
+                        new TrashStore(this).setRetentionDays(chosenDays);
+                        runOnUiThread(() -> {
+                            if (showingTrash && !isFinishing() && !isDestroyed()) showTrash();
+                        });
+                    });
                 }));
         dialog.show();
     }
@@ -2626,6 +3039,7 @@ public final class MainActivity extends Activity {
         int openLoadedCount = loadedMessages.size();
         int openMessageLimit = Math.max(MESSAGE_PAGE_SIZE, openLoadedCount + 1);
         LinearLayout openContainer = conversationMessages;
+        Set<String> knownContactsSnapshot = new HashSet<>(contactIdentities.keySet());
         io.execute(() -> {
             SmsRepository repository = new SmsRepository(this);
             List<SmsModels.Conversation> conversations = repository.conversations();
@@ -2636,10 +3050,15 @@ public final class MainActivity extends Activity {
                 openMessages = repository.recentMessages(openThreadId, openAddress, openMessageLimit);
             }
             saveInboxSnapshot(conversations);
+            int limit = Math.min(MAX_CONTACTS_TO_RESOLVE, conversations.size());
+            Map<String, ContactIdentity> newContacts = loadContactIdentities(
+                    conversations.subList(0, limit), knownContactsSnapshot);
             List<SmsModels.Message> refreshedOpenMessages = openMessages;
             runOnUiThread(() -> {
                 if (generation != providerRefreshGeneration) return;
-                boolean changed = !sameConversations(inboxConversations, conversations);
+                boolean contactsChanged = mergeContactIdentities(newContacts);
+                boolean changed = !sameConversations(inboxConversations, conversations)
+                        || contactsChanged;
                 inboxConversations = conversations;
                 cachedInboxViews.clear();
                 if (refreshedOpenMessages != null && openAddress.equals(currentAddress)
@@ -2798,10 +3217,13 @@ public final class MainActivity extends Activity {
     }
 
     private TextView simChoiceView(SimChoice choice) {
-        TextView card = text("SIM " + choice.slot + "\n" + choice.number, 12,
+        TextView card = text("SIM " + choice.slot + "\n" + choice.number, 11,
                 palette.textSecondary);
         card.setFontFeatureSettings("tnum");
         card.setGravity(Gravity.CENTER);
+        card.setMaxLines(2);
+        card.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        card.setPadding(dp(6), dp(2), dp(6), dp(2));
         card.setTag(choice);
         Motion.attachPressScale(card);
         styleSimChoice(card, choice);
@@ -2809,7 +3231,7 @@ public final class MainActivity extends Activity {
     }
 
     private void styleSimChoice(TextView card, SimChoice choice) {
-        boolean selected = choice.subscriptionId == selectedSubscriptionId;
+        boolean selected = !useRemoteReply && choice.subscriptionId == selectedSubscriptionId;
         int targetText = selected ? Color.WHITE : palette.textSecondary;
         int targetBg = selected
                 ? (choice.slot == 1 ? palette.accent : palette.violet)
@@ -2832,6 +3254,18 @@ public final class MainActivity extends Activity {
                 + (selected ? "，已选择" : ""));
     }
 
+    static String resolveSimLabel(
+            String phoneNumber, CharSequence displayName, CharSequence carrierName, int slot) {
+        if (phoneNumber != null && !phoneNumber.isBlank()) return phoneNumber.trim();
+        if (displayName != null && !displayName.toString().isBlank()) {
+            return displayName.toString().trim();
+        }
+        if (carrierName != null && !carrierName.toString().isBlank()) {
+            return carrierName.toString().trim();
+        }
+        return "SIM " + slot;
+    }
+
     private void refreshSimChoices() {
         subscriptionSlots.clear();
         simChoices.clear();
@@ -2847,13 +3281,14 @@ public final class MainActivity extends Activity {
                 if (slot < 0) continue;
                 int subscriptionId = info.getSubscriptionId();
                 subscriptionSlots.put(subscriptionId, slot + 1);
-                String number = "号码未写入 SIM";
+                String provided = null;
                 if (checkSelfPermission(Manifest.permission.READ_PHONE_NUMBERS)
                         == PackageManager.PERMISSION_GRANTED) {
-                    String provided = manager.getPhoneNumber(subscriptionId);
-                    if (provided != null && !provided.isBlank()) number = provided;
+                    provided = manager.getPhoneNumber(subscriptionId);
                 }
-                simChoices.add(new SimChoice(subscriptionId, slot + 1, number));
+                String label = resolveSimLabel(
+                        provided, info.getDisplayName(), info.getCarrierName(), slot + 1);
+                simChoices.add(new SimChoice(subscriptionId, slot + 1, label));
                 if (subscriptionId == selectedSubscriptionId) selectedStillActive = true;
             }
             simChoices.sort((left, right) -> Integer.compare(left.slot, right.slot));
@@ -2872,30 +3307,33 @@ public final class MainActivity extends Activity {
     }
 
     private Map<String, ContactIdentity> loadContactIdentities(
-            List<SmsModels.Conversation> conversations) {
+            List<SmsModels.Conversation> conversations, Set<String> skipAddresses) {
         Map<String, ContactIdentity> result = new HashMap<>();
         if (checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
             return result;
         }
         for (SmsModels.Conversation conversation : conversations) {
             for (String address : conversation.recipients()) {
-            if (!looksLikePhoneNumber(address) || result.containsKey(address)) continue;
-            Uri lookup = Uri.withAppendedPath(
-                    ContactsContract.PhoneLookup.CONTENT_FILTER_URI, Uri.encode(address));
-            String[] projection = {
-                    ContactsContract.PhoneLookup.DISPLAY_NAME,
-                    ContactsContract.PhoneLookup.PHOTO_URI
-            };
-            try (android.database.Cursor cursor = getContentResolver().query(
-                    lookup, projection, null, null, null)) {
-                if (cursor == null || !cursor.moveToFirst()) continue;
-                String name = cursor.getString(0);
-                String photoUri = cursor.getString(1);
-                Bitmap photo = loadContactPhoto(photoUri);
-                result.put(address, new ContactIdentity(name, photo));
-            } catch (SecurityException ignored) {
-                return new HashMap<>();
-            }
+                if (!looksLikePhoneNumber(address) || result.containsKey(address)
+                        || (skipAddresses != null && skipAddresses.contains(address))) {
+                    continue;
+                }
+                Uri lookup = Uri.withAppendedPath(
+                        ContactsContract.PhoneLookup.CONTENT_FILTER_URI, Uri.encode(address));
+                String[] projection = {
+                        ContactsContract.PhoneLookup.DISPLAY_NAME,
+                        ContactsContract.PhoneLookup.PHOTO_URI
+                };
+                try (android.database.Cursor cursor = getContentResolver().query(
+                        lookup, projection, null, null, null)) {
+                    if (cursor == null || !cursor.moveToFirst()) continue;
+                    String name = cursor.getString(0);
+                    String photoUri = cursor.getString(1);
+                    Bitmap photo = loadContactPhoto(photoUri);
+                    result.put(address, new ContactIdentity(name, photo));
+                } catch (SecurityException ignored) {
+                    return new HashMap<>();
+                }
             }
         }
         return result;

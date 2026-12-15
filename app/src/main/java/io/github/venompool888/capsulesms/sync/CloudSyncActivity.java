@@ -47,6 +47,7 @@ public final class CloudSyncActivity extends Activity {
     private final ExecutorService io = Executors.newSingleThreadExecutor();
     private final Set<String> pushTo = new HashSet<>();
     private final Set<String> receiveFrom = new HashSet<>();
+    private final Set<String> allowRemoteSendFrom = new HashSet<>();
     private final List<View> connectControls = new ArrayList<>();
     private final List<Switch> routeSwitches = new ArrayList<>();
     private final List<TextView> routeErrors = new ArrayList<>();
@@ -88,7 +89,12 @@ public final class CloudSyncActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
-        if (new CloudSyncConfig(this).isConnected()) refreshDevices(false);
+        CloudSyncConfig config = new CloudSyncConfig(this);
+        if (config.isConnected()) {
+            refreshDevices(false);
+        } else if (config.hasStoredConnection()) {
+            renderStoredConnectionIssue(config);
+        }
     }
 
     private void renderShell() {
@@ -158,12 +164,25 @@ public final class CloudSyncActivity extends Activity {
     }
 
     private void renderCurrentState() {
-        if (new CloudSyncConfig(this).isConnected()) {
+        CloudSyncConfig config = new CloudSyncConfig(this);
+        if (config.isConnected()) {
             lastError = null;
             refreshDevices(false);
+        } else if (config.hasStoredConnection()) {
+            renderStoredConnectionIssue(config);
         } else {
             renderConnectForm();
         }
+    }
+
+    private void renderStoredConnectionIssue(CloudSyncConfig config) {
+        String reason = config.lastError();
+        if (reason == null || reason.isBlank()) {
+            reason = config.isAuthRevoked()
+                    ? "设备授权已被服务器撤销或停用，请断开后重新连接。"
+                    : "无法读取已保存的云同步令牌，请断开后重新连接。";
+        }
+        renderLoadError(new IllegalStateException(reason));
     }
 
     private void renderConnectForm() {
@@ -295,7 +314,7 @@ public final class CloudSyncActivity extends Activity {
     private void connectRequested() {
         String server;
         try {
-            server = CloudSyncApi.normalizeServer(serverInput.getText().toString());
+            server = CloudSyncApi.normalizeServerForRuntime(serverInput.getText().toString());
         } catch (Exception error) {
             showFormError(error);
             return;
@@ -336,6 +355,7 @@ public final class CloudSyncActivity extends Activity {
                     setConnectBusy(false);
                     endOperation();
                     if (passwordInput != null) passwordInput.setText("");
+                    if (enrollmentInput != null) enrollmentInput.setText("");
                     lastError = null;
                     renderDevices(state);
                 });
@@ -390,7 +410,7 @@ public final class CloudSyncActivity extends Activity {
             if (server == null || code == null) {
                 throw new IllegalArgumentException("二维码缺少服务器或注册码");
             }
-            serverInput.setText(CloudSyncApi.normalizeServer(server));
+            serverInput.setText(CloudSyncApi.normalizeServerForRuntime(server));
             enrollmentInput.setText(code);
             Toast.makeText(this, "已读取设备注册信息", Toast.LENGTH_SHORT).show();
         } catch (Exception error) {
@@ -515,6 +535,8 @@ public final class CloudSyncActivity extends Activity {
         pushTo.addAll(state.pushTo);
         receiveFrom.clear();
         receiveFrom.addAll(state.receiveFrom);
+        allowRemoteSendFrom.clear();
+        allowRemoteSendFrom.addAll(state.allowRemoteSendFrom);
         content.removeAllViews();
         statusDot = null;
         statusText = null;
@@ -589,6 +611,10 @@ public final class CloudSyncActivity extends Activity {
         card.addView(detailRow("账号", valueOrDash(state.account)), topParams(8));
         card.addView(detailRow("服务器", hostOf(new CloudSyncConfig(this).server())));
         card.addView(detailRow("本机", currentDeviceName(state)));
+        String ownPublicKey = currentDevicePublicKey(state);
+        if (ownPublicKey != null && !ownPublicKey.isBlank()) {
+            card.addView(detailRow("本机安全指纹", CloudSyncConfig.keyFingerprint(ownPublicKey)));
+        }
         return card;
     }
 
@@ -644,6 +670,34 @@ public final class CloudSyncActivity extends Activity {
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         card.addView(meta);
 
+        card.addView(detailRow("安全指纹", CloudSyncConfig.keyFingerprint(device.publicKey)));
+        CloudSyncConfig config = new CloudSyncConfig(this);
+        String pinnedKey = config.pinnedPeerKey(device.id);
+        boolean keyMismatch = pinnedKey != null
+                && device.publicKey != null && !device.publicKey.isBlank()
+                && !pinnedKey.equals(device.publicKey.trim());
+        if (keyMismatch) {
+            LinearLayout warningBox = new LinearLayout(this);
+            warningBox.setOrientation(LinearLayout.VERTICAL);
+            warningBox.setPadding(dp(12), dp(10), dp(12), dp(10));
+            warningBox.setBackground(rounded(palette.dangerSurface, 12));
+            TextView warnText = text(
+                    "加密公钥已变更，已暂停与该设备的同步。\n原指纹："
+                            + CloudSyncConfig.keyFingerprint(pinnedKey)
+                            + "\n现指纹：" + CloudSyncConfig.keyFingerprint(device.publicKey)
+                            + "\n请先在对方手机核对安全指纹，确认无异常后再重新信任。",
+                    12, palette.danger);
+            warnText.setLineSpacing(0, 1.25f);
+            warningBox.addView(warnText);
+            Button trustBtn = destructiveButton("核对后重新信任新公钥");
+            trustBtn.setTextSize(13);
+            trustBtn.setOnClickListener(v -> confirmTrustNewKey(device, pinnedKey));
+            warningBox.addView(trustBtn, heightParams(40, 8));
+            LinearLayout.LayoutParams warnParams = topParams(6);
+            warnParams.setMargins(0, dp(6), 0, dp(10));
+            card.addView(warningBox, warnParams);
+        }
+
         card.addView(divider(), heightParams(1, 0));
         TextView inlineError = text("", 12, palette.danger);
         inlineError.setLineSpacing(0, 1.2f);
@@ -662,9 +716,128 @@ public final class CloudSyncActivity extends Activity {
             addSwitchRow(card, device.id, false,
                     "接收这台设备的短信",
                     receiveFrom.contains(device.id), inlineError);
+            addRemoteSendSwitchRow(card, device, inlineError);
         }
         card.addView(inlineError);
         return card;
+    }
+
+    private void addRemoteSendSwitchRow(
+            LinearLayout card, CloudSyncEngine.Device device, TextView inlineError) {
+        boolean allowed = allowRemoteSendFrom.contains(device.id);
+        boolean pushEnabled = pushTo.contains(device.id);
+        LinearLayout row = row();
+        row.setMinimumHeight(dp(48));
+        row.setPadding(0, dp(6), 0, dp(2));
+
+        LinearLayout labelBox = new LinearLayout(this);
+        labelBox.setOrientation(LinearLayout.VERTICAL);
+        TextView title = text("允许该设备代发短信", 14, palette.textPrimary);
+        title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        TextView warning = text(
+                pushEnabled || allowed
+                        ? "高风险权限：开启后，对方可通过本机 SIM 卡发送短信（可能产生资费），每次代发都会在本机弹出审计通知。"
+                        : "默认关闭。需先开启上方“把我的短信推送到这台设备”后方可授权代发。",
+                12, allowed ? palette.danger : palette.textMuted);
+        warning.setLineSpacing(0, 1.2f);
+        warning.setPadding(0, dp(3), 0, 0);
+        labelBox.addView(title);
+        labelBox.addView(warning);
+        row.addView(labelBox, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+
+        Switch toggle = new Switch(this);
+        toggle.setShowText(false);
+        toggle.setChecked(allowed);
+        toggle.setEnabled(pushEnabled || allowed);
+        toggle.setContentDescription("允许" + device.name + "代发短信");
+        toggle.setOnCheckedChangeListener((button, value) -> {
+            if (bindingSwitch) return;
+            Motion.performTick(button);
+            if (value) {
+                new AlertDialog.Builder(this)
+                        .setTitle("允许“" + device.name + "”代发短信？")
+                        .setMessage("高风险安全提醒：开启后，对方设备可以请求本机通过本地 SIM 卡向任意号码发送短信（可能产生运营商资费）。"
+                                + "每次代发都会在本机弹出审计通知。确认开启吗？")
+                        .setNegativeButton("取消", (dialog, which) -> setSwitchSilently(button, false))
+                        .setOnCancelListener(dialog -> setSwitchSilently(button, false))
+                        .setPositiveButton("确认开启", (dialog, which) -> {
+                            Motion.pulse(button, Motion.Tier.SNAPPY);
+                            toggleRemoteSend(device.id, true, button, inlineError);
+                        })
+                        .show();
+            } else {
+                Motion.pulse(button, Motion.Tier.SNAPPY);
+                toggleRemoteSend(device.id, false, button, inlineError);
+            }
+        });
+        LinearLayout.LayoutParams toggleParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        toggleParams.setMargins(dp(12), 0, 0, 0);
+        row.addView(toggle, toggleParams);
+        card.addView(row);
+        routeSwitches.add(toggle);
+    }
+
+    private void toggleRemoteSend(
+            String deviceId, boolean enabled, CompoundButton button, TextView inlineError) {
+        if (savingRoutes || requestInFlight || connectBusy) {
+            setSwitchSilently(button, !enabled);
+            return;
+        }
+        boolean previous = allowRemoteSendFrom.contains(deviceId);
+        savingRoutes = true;
+        for (TextView error : routeErrors) error.setVisibility(View.GONE);
+        setRouteSwitchesEnabled(false);
+        disableFooter("立即同步", "刷新设备");
+        beginOperation();
+        io.execute(() -> {
+            try {
+                CloudSyncEngine.DeviceState state = CloudSyncEngine.updateRemoteSendPermission(
+                        this, deviceId, enabled);
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    savingRoutes = false;
+                    endOperation();
+                    if (!new CloudSyncConfig(this).isConnected()) return;
+                    renderDevices(state);
+                });
+            } catch (Exception error) {
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    savingRoutes = false;
+                    endOperation();
+                    setSwitchSilently(button, previous);
+                    setRouteSwitchesEnabled(true);
+                    enableFooter();
+                    inlineError.setText(errorMessage(error));
+                    inlineError.setVisibility(View.VISIBLE);
+                    Motion.popIn(inlineError, 0.96f, dp(6));
+                    lastError = error;
+                    applyStatus();
+                });
+            }
+        });
+    }
+
+    private void confirmTrustNewKey(CloudSyncEngine.Device device, String pinnedKey) {
+        new AlertDialog.Builder(this)
+                .setTitle("重新信任“" + device.name + "”的公钥？")
+                .setMessage("原安全指纹：" + CloudSyncConfig.keyFingerprint(pinnedKey)
+                        + "\n新安全指纹：" + CloudSyncConfig.keyFingerprint(device.publicKey)
+                        + "\n\n仅当对方重装或重新连接了应用，且你已在对方手机上确认安全指纹一致时才应继续。")
+                .setNegativeButton("取消", null)
+                .setPositiveButton("确认信任", (dialog, which) -> {
+                    io.execute(() -> {
+                        new CloudSyncConfig(this).trustPeerKey(device.id, device.publicKey);
+                        runOnUiThread(() -> {
+                            if (isFinishing() || isDestroyed()) return;
+                            Toast.makeText(this, "已更新该设备的安全指纹信任", Toast.LENGTH_SHORT).show();
+                            refreshDevices(false);
+                        });
+                    });
+                })
+                .show();
     }
 
     private void addSwitchRow(
@@ -807,6 +980,7 @@ public final class CloudSyncActivity extends Activity {
                             lastError = null;
                             pushTo.clear();
                             receiveFrom.clear();
+                            allowRemoteSendFrom.clear();
                             renderConnectForm();
                             if (!revoked) {
                                 Toast.makeText(this, "已在本机断开，但没能通知服务器。可在网页管理中撤销这台设备。",
@@ -911,6 +1085,13 @@ public final class CloudSyncActivity extends Activity {
             if (device.id.equals(state.currentDeviceId)) return device.name;
         }
         return Build.MANUFACTURER + " " + Build.MODEL;
+    }
+
+    private String currentDevicePublicKey(CloudSyncEngine.DeviceState state) {
+        for (CloudSyncEngine.Device device : state.devices) {
+            if (device.id.equals(state.currentDeviceId)) return device.publicKey;
+        }
+        return null;
     }
 
     private String platformLabel(String platform) {
