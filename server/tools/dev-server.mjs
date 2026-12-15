@@ -62,9 +62,11 @@ const server = app.listen(port, "127.0.0.1", (error) => {
   console.info(`Test account credentials: ${credentialsPath}`);
 });
 const shutdown = () => {
+  app.closeWaiters();
   server.close(() => { db.close(); process.exit(0); });
   // Long-poll clients keep connections open; drop them so shutdown actually completes.
-  server.closeAllConnections();
+  server.closeIdleConnections();
+  setTimeout(() => server.closeAllConnections(), 2_000).unref();
 };
 process.on("SIGINT", shutdown);
 process.on("SIGTERM", shutdown);

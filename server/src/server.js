@@ -2,6 +2,8 @@ import { resolve } from "node:path";
 import { createApp } from "./app.js";
 import { ensureAdmin, openDatabase } from "./db.js";
 
+const SHUTDOWN_HARD_DEADLINE_MS = 5_000;
+
 const config = {
   host: process.env.HOST || "127.0.0.1",
   port: integerEnv("PORT", 8787),
@@ -20,6 +22,18 @@ if (!adminUsername || !adminPassword) {
 if (!config.allowInsecureHttp && !config.publicBaseUrl.startsWith("https://")) {
   throw new Error("PUBLIC_BASE_URL 必须使用 HTTPS；本机调试可显式设置 ALLOW_INSECURE_HTTP=1");
 }
+if (config.trustProxy && config.allowInsecureHttp) {
+  console.warn(
+    "WARNING: TRUST_PROXY=1 is enabled alongside ALLOW_INSECURE_HTTP=1. "
+    + "Only enable TRUST_PROXY=1 behind an HTTP reverse proxy (such as Caddy or Tailscale Serve) "
+    + "that overwrites X-Forwarded-For / X-Forwarded-Proto; never behind a raw TCP proxy.",
+  );
+}
+if (config.trustProxy && config.host !== "127.0.0.1" && config.host !== "::1" && config.host !== "localhost") {
+  console.warn(
+    `WARNING: TRUST_PROXY=1 with HOST=${config.host}. Ensure only your trusted reverse proxy can reach port ${config.port}.`,
+  );
+}
 
 const dbPath = process.env.DATABASE_PATH === ":memory:"
   ? ":memory:"
@@ -30,23 +44,54 @@ if (admin.created) console.info(`Created administrator: ${adminUsername}`);
 
 const app = createApp({ db, config });
 const server = app.listen(config.port, config.host, () => {
-  console.info(`Capsule SMS Sync listening on ${config.host}:${config.port}`);
+  const address = server.address();
+  const actualPort = typeof address === "object" && address ? address.port : config.port;
+  console.info(`Capsule SMS Sync listening on ${config.host}:${actualPort}`);
   console.info(`Public URL: ${config.publicBaseUrl}`);
 });
 
-function shutdown(signal) {
-  console.info(`${signal}: shutting down`);
-  server.close(() => {
+let shuttingDown = false;
+let dbClosed = false;
+function closeDbSafely() {
+  if (dbClosed) return;
+  dbClosed = true;
+  try {
     db.close();
+  } catch (error) {
+    console.error("Failed to close SQLite database cleanly:", error);
+  }
+}
+
+function shutdown(signal) {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  console.info(`${signal}: shutting down`);
+  // Immediately wake and close active /api/v1/messages/wait responses (503 + Connection: close)
+  // and stop background cleanup timers so shutdown finishes well before systemd TimeoutStopSec=20s.
+  app.closeWaiters();
+  const forceTimer = setTimeout(() => {
+    console.warn("Graceful shutdown deadline reached; forcing remaining connections closed");
+    server.closeAllConnections();
+    closeDbSafely();
+    process.exit(0);
+  }, SHUTDOWN_HARD_DEADLINE_MS);
+  forceTimer.unref();
+
+  server.close(() => {
+    clearTimeout(forceTimer);
+    closeDbSafely();
     process.exit(0);
   });
+  server.closeIdleConnections();
 }
 process.on("SIGINT", () => shutdown("SIGINT"));
 process.on("SIGTERM", () => shutdown("SIGTERM"));
 
 function integerEnv(name, fallback) {
   const value = Number.parseInt(process.env[name] ?? String(fallback), 10);
-  if (!Number.isSafeInteger(value) || value <= 0) throw new Error(`${name} 必须为正整数`);
+  if (!Number.isSafeInteger(value) || value < 0 || (name !== "PORT" && value === 0)) {
+    throw new Error(`${name} 必须为正整数`);
+  }
   return value;
 }
 

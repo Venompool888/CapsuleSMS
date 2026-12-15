@@ -34,6 +34,9 @@ const RECEIVE_ONLY_PLATFORM = "fluidcapsule-android";
 
 export function portalPage(user, devices, routes, message = "") {
   const routeSet = new Set(routes.map((route) => `${route.source_device_id}:${route.target_device_id}`));
+  const remoteSendSet = new Set(
+    routes.filter((route) => route.allow_remote_send).map((route) => `${route.source_device_id}:${route.target_device_id}`),
+  );
   const active = devices.filter((device) => device.enabled);
   const revoked = devices.filter((device) => !device.enabled);
   const cards = active.map((device) => {
@@ -42,10 +45,16 @@ export function portalPage(user, devices, routes, message = "") {
     const senders = others.filter((other) => !isReceiveOnly(other));
     const push = others.map((other) => checkbox("pushTo", other, routeSet.has(`${device.id}:${other.id}`))).join("");
     const receive = senders.map((other) => checkbox("receiveFrom", other, routeSet.has(`${other.id}:${device.id}`))).join("");
+    const remoteSend = senders
+      .map((other) => checkbox("allowRemoteSendFrom", other, remoteSendSet.has(`${device.id}:${other.id}`)))
+      .join("");
     const pushField = isReceiveOnly(device)
       ? `<fieldset><legend>推送短信到</legend><p class="muted">这台设备只接收短信，不会向其他设备推送。</p></fieldset>`
       : `<fieldset><legend>推送短信到</legend>${push || `<p class="muted">暂无其他设备</p>`}</fieldset>`;
-    return `<section class="card device"><div class="title-row"><div><h2>${escapeHtml(device.name)}</h2><p class="muted">${escapeHtml(platformLabel(device.platform))} · 已连接${lastSeen(device)}</p></div><details class="confirm"><summary class="button danger">撤销</summary><form method="post" action="/portal/devices/${device.id}/revoke"><input type="hidden" name="csrf" value="${escapeHtml(user.csrf)}"><p>撤销后这台设备会立即断开，同步关系一并删除。重新连接需要新的注册码。</p><button class="danger">确认撤销</button></form></details></div><form method="post" action="/portal/routes"><input type="hidden" name="csrf" value="${escapeHtml(user.csrf)}"><input type="hidden" name="deviceId" value="${device.id}"><div class="route-grid">${pushField}<fieldset><legend>接收来自</legend>${receive || `<p class="muted">暂无可推送的设备</p>`}</fieldset></div><button type="submit">保存同步设置</button></form></section>`;
+    const remoteSendField = isReceiveOnly(device)
+      ? `<fieldset><legend>允许代发短信</legend><p class="muted">这台设备只接收短信，不支持远程代发。</p></fieldset>`
+      : `<fieldset><legend>允许代发短信</legend><p class="muted">默认关闭。仅对同时勾选“推送短信到”的设备生效，允许其通过本机发送短信。</p>${remoteSend || `<p class="muted">暂无可授权的设备</p>`}</fieldset>`;
+    return `<section class="card device"><div class="title-row"><div><h2>${escapeHtml(device.name)}</h2><p class="muted">${escapeHtml(platformLabel(device.platform))} · 已连接${lastSeen(device)}</p></div><details class="confirm"><summary class="button danger">撤销</summary><form method="post" action="/portal/devices/${device.id}/revoke"><input type="hidden" name="csrf" value="${escapeHtml(user.csrf)}"><p>撤销后这台设备会立即断开，同步关系一并删除。重新连接需要新的注册码。</p><button class="danger">确认撤销</button></form></details></div><form method="post" action="/portal/routes"><input type="hidden" name="csrf" value="${escapeHtml(user.csrf)}"><input type="hidden" name="deviceId" value="${device.id}"><div class="route-grid">${pushField}<fieldset><legend>接收来自</legend>${receive || `<p class="muted">暂无可推送的设备</p>`}</fieldset>${remoteSendField}</div><button type="submit">保存同步设置</button></form></section>`;
   }).join("");
   const revokedList = revoked.length
     ? `<details class="card revoked"><summary>已撤销的设备（${revoked.length}）</summary><ul>${revoked.map((device) => `<li><span>${escapeHtml(device.name)}</span><span class="muted">${escapeHtml(platformLabel(device.platform))}${lastSeen(device)}</span></li>`).join("")}</ul></details>`

@@ -27,7 +27,7 @@ button:active,.button:active{transform:scale(.98)}
 .secondary{background:#eaf0fd;color:#2457b6}
 .danger{background:#fff0f1;color:var(--red)}
 .inline-form{grid-template-columns:1fr 1.4fr auto;align-items:end}
-.route-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.route-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px}
 fieldset{border:1px solid var(--line);border-radius:14px;padding:14px}
 legend{font-weight:700;padding:0 5px}
 .check{grid-template-columns:auto 1fr;align-items:center;font-weight:500;padding:8px;border-radius:10px;transition:background-color .14s var(--ease)}

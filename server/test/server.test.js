@@ -15,6 +15,7 @@ const config = {
   allowInsecureHttp: true,
   trustProxy: false,
 };
+let app;
 let server;
 let baseUrl;
 let userId;
@@ -24,12 +25,15 @@ before(async () => {
     username: "sync-user",
     password: "correct-horse-battery-staple",
   });
-  server = createApp({ db, config }).listen(0, "127.0.0.1");
+  app = createApp({ db, config });
+  server = app.listen(0, "127.0.0.1");
   await new Promise((resolve) => server.once("listening", resolve));
   baseUrl = `http://127.0.0.1:${server.address().port}`;
 });
 
 after(async () => {
+  app.closeWaiters();
+  server.closeIdleConnections();
   await new Promise((resolve) => server.close(resolve));
   db.close();
 });
@@ -48,8 +52,8 @@ test("management UI stylesheet is served from a unicode workspace path", async (
 });
 
 test("credential connection is rejected over HTTP unless explicitly enabled", async () => {
-  const secureOnly = createApp({ db, config: { ...config, allowInsecureHttp: false } })
-    .listen(0, "127.0.0.1");
+  const secureApp = createApp({ db, config: { ...config, allowInsecureHttp: false } });
+  const secureOnly = secureApp.listen(0, "127.0.0.1");
   await new Promise((resolve) => secureOnly.once("listening", resolve));
   const secureBase = `http://127.0.0.1:${secureOnly.address().port}`;
   try {
@@ -65,6 +69,8 @@ test("credential connection is rejected over HTTP unless explicitly enabled", as
     assert.equal(response.status, 426);
     assert.equal((await response.json()).error, "request_failed");
   } finally {
+    secureApp.closeWaiters();
+    secureOnly.closeIdleConnections();
     await new Promise((resolve) => secureOnly.close(resolve));
   }
 });
@@ -90,10 +96,33 @@ test("password login registers devices and one route appears on both ends", asyn
     body: { pushTo: [oppo.deviceId], receiveFrom: [] },
   });
   assert.deepEqual(changed.pushTo, [oppo.deviceId]);
+  assert.deepEqual(changed.allowRemoteSendFrom, []);
 
   const oppoState = await api(oppo.deviceToken, "/api/v1/devices");
   assert.deepEqual(oppoState.receiveFrom, [pixel.deviceId]);
+  assert.deepEqual(oppoState.canRemoteSendTo, []);
   assert.equal(oppoState.devices.find((device) => device.id === pixel.deviceId).publicKey, "pixel-public-key");
+
+  // Reverse-direction targetDeviceId is denied by default without explicit allowRemoteSendFrom opt-in.
+  const deniedReverse = await api(oppo.deviceToken, "/api/v1/messages", {
+    method: "POST",
+    body: {
+      eventId: "oppo-reply-denied-0001",
+      targetDeviceId: pixel.deviceId,
+      envelope: { algorithm: "test-only", ciphertext: "unauthorized-reply-command" },
+    },
+    expectedStatus: 403,
+  });
+  assert.equal(deniedReverse.error, "target_not_authorized");
+  assert.equal((await api(pixel.deviceToken, "/api/v1/messages")).messages.length, 0);
+
+  // Explicit opt-in on Pixel grants OPPO reverse-direction targetDeviceId routing.
+  const optedIn = await api(pixel.deviceToken, "/api/v1/sync-routes", {
+    method: "PUT",
+    body: { pushTo: [oppo.deviceId], receiveFrom: [], allowRemoteSendFrom: [oppo.deviceId] },
+  });
+  assert.deepEqual(optedIn.allowRemoteSendFrom, [oppo.deviceId]);
+  assert.deepEqual((await api(oppo.deviceToken, "/api/v1/devices")).canRemoteSendTo, [pixel.deviceId]);
 
   const reverseReply = await api(oppo.deviceToken, "/api/v1/messages", {
     method: "POST",
@@ -264,7 +293,8 @@ test("revoking a device drops the deliveries still waiting for it", async () => 
 });
 
 test("a target that never collects stops accepting new deliveries past the cap", async () => {
-  const capped = createApp({ db, config: { ...config, maxPendingPerTarget: 2 } }).listen(0, "127.0.0.1");
+  const cappedApp = createApp({ db, config: { ...config, maxPendingPerTarget: 2 } });
+  const capped = cappedApp.listen(0, "127.0.0.1");
   await new Promise((resolve) => capped.once("listening", resolve));
   const cappedBase = `http://127.0.0.1:${capped.address().port}`;
   try {
@@ -288,6 +318,8 @@ test("a target that never collects stops accepting new deliveries past the cap",
     assert.deepEqual(accepted, [[idle.deviceId], [idle.deviceId], []]);
     assert.equal((await api(idle.deviceToken, "/api/v1/messages")).messages.length, 2);
   } finally {
+    cappedApp.closeWaiters();
+    capped.closeIdleConnections();
     await new Promise((resolve) => capped.close(resolve));
   }
 });
